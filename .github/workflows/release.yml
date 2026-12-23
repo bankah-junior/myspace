@@ -1,4 +1,4 @@
-# A version tag (v1.2.3) builds the installers on each system and attaches them to a draft GitHub
+# A version tag (v1.2.3) builds the installers on each system and attaches them straight to a draft GitHub
 # release. Check the draft, write the notes, then publish it by hand.
 #
 #   npm version 0.2.0 && git push --follow-tags
@@ -110,15 +110,3 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npx electron-builder ${{ matrix.args }} --publish always $EXTRA_ARGS
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: myspace-${{ matrix.name }}
-          path: |
-            dist/*.exe
-            dist/*.AppImage
-            dist/*.deb
-            dist/*.dmg
-            dist/*.zip
-            dist/latest*.yml
-          retention-days: 14
