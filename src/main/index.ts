@@ -1,6 +1,6 @@
 import { app, BrowserWindow, nativeTheme, shell, type Tray } from 'electron';
 import { loadPlatform } from '../platform';
-import { IpcChannel, type SessionMinutes } from '../shared/ipc';
+import { IpcChannel, type SessionMinutes, type SessionTarget } from '../shared/ipc';
 import { ActivityStore } from './activityStore';
 import { appIcon } from './appIcon';
 import { AppBlocker } from './appBlocker';
@@ -171,24 +171,25 @@ if (!app.requestSingleInstanceLock()) {
     }
 
     const nameOf = (path: string): string => tracker?.displayName(path) ?? path;
-    sites = new SiteBlocker(platform, () => {
-      if (blocker) broadcast(IpcChannel.blockingChanged, blocker.snapshot);
-    });
-    blocker = new AppBlocker(platform, saved.blocking, saved.blocking.session, nameOf, (persist) => {
+    const publishBlocking = (): void => {
+      if (blocker && sites) broadcast(IpcChannel.blockingChanged, { apps: blocker.snapshot, sites: sites.snapshot });
+    };
+    // Apps and sites are timed on their own; each keeps its own hand-started session across restarts.
+    blocker = new AppBlocker(platform, saved.blocking.apps, saved.blocking.apps.session, nameOf, (persist) => {
       store?.update((s) => {
-        s.blocking.session = persist;
+        s.blocking.apps.session = persist;
       });
-      if (blocker) {
-        // One focus session blocks both apps and sites.
-        sites?.sync(blocker.snapshot.session, blocker.currentRules.sites);
-        broadcast(IpcChannel.blockingChanged, blocker.snapshot);
-      }
+      publishBlocking();
     });
-    const siteBlocker = sites;
-    blocker.siteStatus = () => siteBlocker.status;
-    // The constructor may have restored a session before `blocker` was set.
-    siteBlocker.sync(blocker.snapshot.session, blocker.currentRules.sites);
-    const blocking = registerBlockingIpc(blocker, store, platform, activity, nameOf, () => mainWindow);
+    sites = new SiteBlocker(platform, saved.blocking.sites, saved.blocking.sites.session, (persist) => {
+      store?.update((s) => {
+        s.blocking.sites.session = persist;
+      });
+      publishBlocking();
+    });
+    blocker.begin();
+    sites.begin();
+    const blocking = registerBlockingIpc(blocker, sites, store, platform, activity, nameOf, () => mainWindow);
 
     tray = createTray({
       open: () => openMainWindow(),
@@ -206,29 +207,36 @@ if (!app.requestSingleInstanceLock()) {
       ],
       actions: () => {
         const items: TrayAction[] = [];
-        const b = blocking.state();
-        if (b.available) {
-          if (b.session) {
-            const until = b.session.endsAt
-              ? `until ${new Date(b.session.endsAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
-              : 'until you end it';
-            items.push({ label: `Focus session ${until}`, enabled: false });
-            // Ending early takes a hold on the page, never one click.
-            items.push({ label: 'End focus session…', run: () => openMainWindow('apps') });
-          } else {
-            const lengths: [string, SessionMinutes][] = [
-              ['25 minutes', 25],
-              ['50 minutes', 50],
-              ['1 hour', 60],
-              ['2 hours', 120],
-              ['Until I end it', null],
-            ];
-            items.push({
-              label: 'Start a focus session',
-              submenu: lengths.map(([label, m]) => ({ label, run: () => blocking.start(m) })),
-            });
-          }
+        const { apps, sites: web } = blocking.state();
+        const until = (at: number | null): string =>
+          at
+            ? `until ${new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+            : 'until you end it';
+        // Ending early takes a hold on the page, never one click.
+        if (apps.active) {
+          items.push({ label: `Apps blocked ${until(apps.until)}`, enabled: false });
+          items.push({ label: 'End app blocking…', run: () => openMainWindow('apps') });
         }
+        if (web.active) {
+          items.push({ label: `Sites blocked ${until(web.until)}`, enabled: false });
+          items.push({ label: 'End website blocking…', run: () => openMainWindow('web') });
+        }
+        const lengths: [string, SessionMinutes][] = [
+          ['25 minutes', 25],
+          ['50 minutes', 50],
+          ['1 hour', 60],
+          ['2 hours', 120],
+          ['Until I end it', null],
+        ];
+        const startFor = (target: SessionTarget): TrayAction[] =>
+          lengths.map(([label, m]) => ({ label, run: () => blocking.start(target, m) }));
+        const canApps = apps.available && !apps.session;
+        const canSites = web.available && !web.session;
+        const choices: TrayAction[] = [];
+        if (canApps && canSites) choices.push({ label: 'Apps and sites', submenu: startFor('both') });
+        if (canApps) choices.push({ label: 'Apps only', submenu: startFor('apps') });
+        if (canSites) choices.push({ label: 'Sites only', submenu: startFor('sites') });
+        if (choices.length) items.push({ label: 'Start a focus session', submenu: choices });
         const e = eyeBreaks.state();
         if (e.enabled) {
           if (e.phase === 'paused') items.push({ label: 'Resume eye breaks', run: () => eyeBreaks.act('resume') });

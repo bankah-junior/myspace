@@ -23,14 +23,16 @@ Each feature: what the user gets, how it behaves, and what it needs from the ope
 
 ## F2 — App control (block list / allow list)
 
-**User gets:** during a focus session, either listed apps can't be used (block list, the default), or only listed apps can be used (allow list).
+**User gets:** while apps are blocked, either listed apps can't be used (block list, the default), or only listed apps can be used (allow list).
 
 **Behaviour**
 
-- A focus session is started by hand (25 min, 50 min, 1 hour, 2 hours, or until ended) from the page, the Overview or the tray, or by a weekly schedule (days, from and to, may run past midnight). A session with an end time survives a restart.
-- During a session, a blocked app that comes to the front is minimised at once (checked every 300 ms), and blocked apps with a window showing are minimised every 2 s. A short notice says what was blocked and until when. Nothing is ever closed.
-- Ending early takes a 10-second hold on the page (the tray opens the page). A schedule's session ended early stays off until that schedule's window ends.
-- During a session the rules only get stricter: apps can be added to the block list; nothing can be removed, the list type and schedules can't change.
+- **Timed apart from websites (F5).** Apps and sites each have their own sessions and schedules, so sites can be blocked all workday and apps only in the morning. The Overview and the tray can start both at once: that starts two separate sessions, each ended on its own.
+- A session started by hand (25 min, 50 min, 1 hour, 2 hours, or until ended), from the page, the Overview or the tray, blocks the whole list. A session with an end time survives a restart.
+- **Weekly schedules** (days; from and to, which may run past midnight, or all day) block either every listed app or only the apps picked for that schedule: "Games launcher all day at weekends" next to "every listed app on weekday mornings". Schedules that overlap add up. Picking apps is for the block list; in allow-list mode a schedule blocks everything but the allowed apps.
+- While apps are blocked, a blocked app that comes to the front is minimised at once (checked every 300 ms), and blocked apps with a window showing are minimised every 2 s. A short notice says what was blocked and until when. Nothing is ever closed.
+- Stopping early takes a 10-second hold on the page (the tray opens the page). It stops the session and today's run of every schedule in force; each schedule comes back on its next run.
+- While apps are blocked the rules only get stricter: apps can be added to the block list and new schedules added; nothing can be removed, and the list type and existing schedules can't change. Removing an app also removes it from the schedules that picked it.
 - MySpace and the Windows shell are never blocked; in allow-list mode, Windows' own programs (the Windows folder) are let through.
 - Apps are picked from open apps, apps time tracking has seen, or a program file.
 - An app running as administrator can't be minimised (Windows refuses); the notice says so.
@@ -71,16 +73,16 @@ Each feature: what the user gets, how it behaves, and what it needs from the ope
 
 ## F5 — Website blocking
 
-**User gets:** chosen sites don't load during a focus session (the same sessions and schedules as F2), in every browser that uses Windows' proxy settings.
+**User gets:** chosen sites don't load while sites are blocked, in every browser that uses Windows' proxy settings. Sites have their own sessions and schedules, apart from apps (F2), and work the same way: a session blocks every listed site, a schedule blocks every listed site or the ones picked for it.
 
 **Behaviour**
 
 - A list of domains, subdomains included (youtube.com also blocks m.youtube.com). Typed addresses are cleaned up ("https://www.youtube.com/watch" becomes youtube.com). Presets add common groups: Social, Video, News.
-- During a session with sites listed, MySpace sets the user's proxy **setup script** (per user, no admin) to a PAC script served by MySpace on 127.0.0.1. The script sends only the listed sites to MySpace; every other site connects directly, as before.
+- While sites are blocked, MySpace sets the user's proxy **setup script** (per user, no admin) to a PAC script served by MySpace on 127.0.0.1. The script sends only the listed sites to MySpace; every other site connects directly, as before.
 - MySpace's local server never forwards anything. A secure (https) request is refused, so the browser shows its own "can't connect" page (MySpace never looks inside secure traffic). A plain http request gets a short "blocked until 11:30" page.
-- The setting is removed when the session ends and when MySpace quits. If MySpace crashes, browsers can't fetch the script and connect directly; the next start removes the leftover setting.
+- The setting is removed when blocking stops and when MySpace quits. If MySpace crashes, browsers can't fetch the script and connect directly; the next start removes the leftover setting.
 - If the user already uses a proxy server or a setup script (common at work), website blocking doesn't run and says why: MySpace never overwrites someone else's proxy settings.
-- During a session sites can be added, not removed.
+- While sites are blocked, sites and new schedules can be added; nothing can be removed or changed.
 
 **Works in:** Chrome, Edge, Brave, Opera, and Firefox with its default "Use system proxy settings". Other apps that use Windows' proxy settings are covered too.
 

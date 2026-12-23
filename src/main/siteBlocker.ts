@@ -1,21 +1,17 @@
-// Website blocking in the main process (F5). During a focus session with sites listed, MySpace sets
-// the user's proxy setup script (no admin needed) to a PAC served here, which sends only blocked sites
-// to this same local server. The server never forwards anything: secure (https) requests are refused,
-// so the browser shows its own error; plain http gets a short "blocked" page. Outside a session the
-// setting is removed. After a crash, browsers can't reach the script and go direct; the next start
-// removes the leftover setting.
+// Website blocking in the main process (F5). While sites are blocked (a session started by hand or a
+// schedule, timed apart from app blocking), MySpace sets the user's proxy setup script (no admin
+// needed) to a PAC served here, which sends only blocked sites to this same local server. The server
+// never forwards anything: secure (https) requests are refused, so the browser shows its own error;
+// plain http gets a short "blocked" page. Otherwise the setting is removed. After a crash, browsers
+// can't reach the script and go direct; the next start removes the leftover setting.
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo, Socket } from 'node:net';
+import { blockedSites } from '../core/focusSessions';
 import { isOwnPacUrl, isSiteBlocked, PAC_PATH_PREFIX, pacScript } from '../core/siteBlocking';
 import type { Platform } from '../platform';
-import type { Session } from '../shared/ipc';
+import type { FocusStatus, Session, SessionMinutes, SiteBlockingState, SiteRules } from '../shared/ipc';
+import { FocusTimer } from './focusTimer';
 import { log } from './log';
-
-export interface SiteStatus {
-  sitesAvailable: boolean;
-  sitesUnavailableReason: string | null;
-  sitesActive: boolean;
-}
 
 const LOOPBACK = new Set(['127.0.0.1', '::ffff:127.0.0.1', '::1']);
 
@@ -25,7 +21,7 @@ const escapeHtml = (s: string): string =>
 function blockedPage(host: string, until: number | null): string {
   const when = until
     ? `until ${new Date(until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
-    : 'until you end the session';
+    : 'until you end it';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Blocked by MySpace</title>
 <meta name="color-scheme" content="light dark">
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;background:#f4f5f8;color:#1a1d23}
@@ -33,45 +29,86 @@ function blockedPage(host: string, until: number | null): string {
 main{text-align:center;max-width:460px;padding:24px}.badge{width:64px;height:64px;margin:0 auto 18px;border-radius:18px;display:grid;place-items:center;background:linear-gradient(135deg,#5b5bf6,#14b8a6);color:#fff;font-size:30px}
 h1{font-size:24px;margin:0 0 8px}p{margin:0;color:#5d6573;line-height:1.5}</style></head>
 <body><main><div class="badge">&#8856;</div><h1>${escapeHtml(host)} is blocked</h1>
-<p>MySpace is blocking this site during your focus session, ${escapeHtml(when)}.</p></main></body></html>`;
+<p>MySpace is blocking this site while you focus, ${escapeHtml(when)}.</p></main></body></html>`;
 }
 
 export class SiteBlocker {
+  private rules: SiteRules;
+  private readonly timer: FocusTimer;
   private server: Server | null = null;
   private port = 0;
+  /** The sites blocked right now, and until when. */
   private sites: string[] = [];
-  private session: Session | null = null;
+  private until: number | null = null;
   private applied: string | null = null;
   private queue: Promise<void> = Promise.resolve();
 
   constructor(
     private readonly platform: Platform,
-    private readonly onChange: () => void,
+    rules: SiteRules,
+    saved: Session | null,
+    /** Called whenever the state changes; `persist` is the hand-started session to keep, if any. */
+    private readonly onChange: (persist: Session | null) => void,
   ) {
+    this.rules = rules;
     // A leftover from a crash: MySpace's own script address, with nothing serving it.
     const current = this.platform.proxySettings()?.pacUrl ?? null;
     if (isOwnPacUrl(current)) {
       this.platform.setPacUrl(null);
       log.info('removed a website blocking setting left over from last time');
     }
+    this.timer = new FocusTimer('sites', rules.schedules, saved, (status) => this.sync(status));
   }
 
-  get status(): SiteStatus {
+  /** Starts checking; call once whoever listens to `onChange` is ready. */
+  begin(): void {
+    this.timer.begin();
+  }
+
+  get snapshot(): SiteBlockingState {
     const reason = this.unavailableReason();
-    return { sitesAvailable: reason === null, sitesUnavailableReason: reason, sitesActive: this.applied !== null };
+    return {
+      ...this.rules,
+      ...this.timer.status,
+      available: reason === null,
+      unavailableReason: reason,
+      applied: this.applied !== null,
+    };
   }
 
-  /** Applies or removes blocking to match the session and list. Calls run one after another. */
-  sync(session: Session | null, sites: readonly string[]): void {
+  get currentRules(): SiteRules {
+    return this.rules;
+  }
+
+  setRules(rules: SiteRules): void {
+    this.rules = rules;
+    this.timer.setSchedules(rules.schedules);
+    this.sync(this.timer.status);
+  }
+
+  start(minutes: SessionMinutes): void {
+    this.timer.start(minutes);
+  }
+
+  /** Ends website blocking now; a schedule's run stays off until that run would have ended. */
+  end(): void {
+    this.timer.end();
+  }
+
+  /** Applies or removes the setting to match what's blocked now. Changes run one after another. */
+  private sync(status: FocusStatus): void {
+    const sites = status.active ? blockedSites(this.rules, status.blocking) : [];
     this.queue = this.queue
-      .then(() => this.apply(session, [...sites]))
+      .then(() => this.apply(sites, status.until))
       .catch((e: unknown) => {
         log.warn(`website blocking: ${String(e)}`);
-      });
+      })
+      .then(() => this.onChange(this.timer.persist));
   }
 
   /** Removes the setting and stops the server. Synchronous, for quitting. */
   dispose(): void {
+    this.timer.dispose();
     if (this.applied) this.platform.setPacUrl(null);
     this.applied = null;
     this.server?.close();
@@ -91,27 +128,22 @@ export class SiteBlocker {
     return null;
   }
 
-  private async apply(session: Session | null, sites: string[]): Promise<void> {
-    this.session = session;
-    const want = session !== null && sites.length > 0;
+  private async apply(sites: string[], until: number | null): Promise<void> {
     const changed = sites.join() !== this.sites.join();
     this.sites = sites;
+    this.until = until;
 
-    if (!want) {
+    if (!sites.length) {
       if (this.applied) {
         this.platform.setPacUrl(null);
         this.applied = null;
         log.info('website blocking off');
-        this.onChange();
       }
       return;
     }
     if (this.applied && !changed) return;
     // Someone else's proxy settings come first: never overwrite them.
-    if (!this.applied && this.unavailableReason()) {
-      this.onChange();
-      return;
-    }
+    if (!this.applied && this.unavailableReason()) return;
 
     await this.ensureServer();
     // A new address for every list, so browsers fetch the script again instead of using a cached one.
@@ -119,7 +151,6 @@ export class SiteBlocker {
     if (!this.platform.setPacUrl(url)) throw new Error('could not set the proxy setup script');
     this.applied = url;
     log.info(`website blocking on: ${sites.length} site(s)`);
-    this.onChange();
   }
 
   private ensureServer(): Promise<void> {
@@ -163,6 +194,6 @@ export class SiteBlocker {
     host = host.replace(/:\d+$/, '');
     const blocked = isSiteBlocked(host, this.sites);
     res.writeHead(403, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-    res.end(blocked ? blockedPage(host, this.session?.endsAt ?? null) : '');
+    res.end(blocked ? blockedPage(host, this.until) : '');
   }
 }

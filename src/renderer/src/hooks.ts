@@ -4,7 +4,9 @@ import type {
   AppInfo,
   BlockingChange,
   BlockingState,
+  BlockKind,
   SessionMinutes,
+  SessionTarget,
   EyeBreakAction,
   EyeBreakChange,
   EyeBreakState,
@@ -186,8 +188,8 @@ export function useEyeBreaks(): {
 export function useBlocking(): {
   blocking: BlockingState | null;
   setBlocking: (change: BlockingChange) => void;
-  start: (minutes: SessionMinutes) => void;
-  end: () => void;
+  start: (target: SessionTarget, minutes: SessionMinutes) => void;
+  end: (kind: BlockKind) => void;
   error: string | null;
 } {
   const [blocking, setState] = useState<BlockingState | null>(null);
@@ -206,8 +208,11 @@ export function useBlocking(): {
   return {
     blocking,
     setBlocking: useCallback((change: BlockingChange) => run(() => window.api.setBlocking(change)), [run]),
-    start: useCallback((minutes: SessionMinutes) => run(() => window.api.startSession(minutes)), [run]),
-    end: useCallback(() => run(() => window.api.endSession()), [run]),
+    start: useCallback(
+      (target: SessionTarget, minutes: SessionMinutes) => run(() => window.api.startSession(target, minutes)),
+      [run],
+    ),
+    end: useCallback((kind: BlockKind) => run(() => window.api.endSession(kind)), [run]),
     error,
   };
 }

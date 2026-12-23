@@ -48,7 +48,8 @@ export function OverviewPage({ focus, guard, time, eyes, blocking, onNavigate }:
   const date = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
 
   const running = [
-    b?.session && 'a focus session',
+    b?.apps.active && 'app blocking',
+    b?.sites.active && 'website blocking',
     f?.enabled && 'focus blur',
     g?.enabled && 'the onlooker guard',
     e?.enabled && 'eye breaks',
@@ -67,7 +68,7 @@ export function OverviewPage({ focus, guard, time, eyes, blocking, onNavigate }:
         }
       />
 
-      {b?.available && <SessionBanner blocking={blocking} onNavigate={onNavigate} />}
+      {b?.apps.available && <SessionBanner blocking={blocking} onNavigate={onNavigate} />}
 
       <div className="grid-2">
         <section className={`tile ${f?.enabled ? 'tile-on' : ''}`}>
@@ -223,46 +224,61 @@ function SessionBanner({
   onNavigate: (page: PageId) => void;
 }) {
   if (!b) return null;
-  const s = b.session;
-  const count = b.mode === 'block' ? b.blockList.length : b.allowList.length;
-  const apps =
-    b.mode === 'block'
+  const { apps, sites } = b;
+  const time = (at: number | null): string =>
+    at
+      ? `until ${new Date(at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`
+      : 'until you end it';
+  const count = apps.mode === 'block' ? apps.blockList.length : apps.allowList.length;
+  const appList =
+    apps.mode === 'block'
       ? `${count} ${count === 1 ? 'app' : 'apps'}`
       : `all but ${count} allowed ${count === 1 ? 'app' : 'apps'}`;
-  const siteCount = b.sitesAvailable ? b.sites.length : 0;
-  const list = siteCount ? `${apps} and ${siteCount} ${siteCount === 1 ? 'site' : 'sites'}` : apps;
-  const until = s?.endsAt
-    ? `until ${new Date(s.endsAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`
-    : 'until you end it';
+  const siteCount = sites.available ? sites.list.length : 0;
+  const siteList = `${siteCount} ${siteCount === 1 ? 'site' : 'sites'}`;
+  const live = apps.active || sites.active;
+
+  // Apps and sites run on their own timings: say what each is doing.
+  const parts = [apps.active && `apps ${time(apps.until)}`, sites.active && `sites ${time(sites.until)}`].filter(
+    (x): x is string => Boolean(x),
+  );
+  const title = live ? `Blocking ${parts.join(' · ')}` : 'Focus session';
+  const idle = [!apps.active && appList, !sites.active && siteCount > 0 && siteList].filter((x): x is string =>
+    Boolean(x),
+  );
+  const text = live
+    ? apps.active && apps.blockedCount
+      ? `Blocked an app ${apps.blockedCount === 1 ? 'once' : `${apps.blockedCount} times`} so far. Stay with it.`
+      : 'Stay with it.'
+    : `Block distractions for a while: ${idle.join(' and ')}.`;
+  // Start whichever kind is idle; "both" when neither is blocking.
+  const sitesIdle = sites.available && !sites.active && siteCount > 0;
+  const startTarget = !live ? 'both' : !apps.active ? 'apps' : sitesIdle ? 'sites' : null;
+  const startLabel = { both: 'Block both', apps: 'Block apps', sites: 'Block sites' };
 
   return (
-    <section className={`session-banner ${s ? 'is-live' : ''}`}>
+    <section className={`session-banner ${live ? 'is-live' : ''}`}>
       <span className="tile-icon">
         <Icon name="apps" size={20} />
       </span>
       <div className="session-banner-text">
-        <h3>{s ? `Focus session ${until}` : 'Focus session'}</h3>
-        <p className="muted">
-          {s
-            ? b.blockedCount
-              ? `Blocked ${b.blockedCount === 1 ? 'once' : `${b.blockedCount} times`} so far. Stay with it.`
-              : `Blocking ${list}.`
-            : `Block distractions for a while: ${list}.`}
-        </p>
+        <h3>{title}</h3>
+        <p className="muted">{text}</p>
       </div>
-      {s ? (
-        <button type="button" className="link" onClick={() => onNavigate('apps')}>
-          Session <Icon name="arrow" size={14} />
+      <button type="button" className="link" onClick={() => onNavigate('apps')}>
+        Apps
+      </button>
+      <button type="button" className="link" onClick={() => onNavigate('web')}>
+        Sites
+      </button>
+      {startTarget && (
+        <button
+          type="button"
+          className={`button ${live ? '' : 'button-primary'}`}
+          onClick={() => start(startTarget, 50)}
+        >
+          <Icon name="play" size={16} /> {startLabel[startTarget]}, 50 min
         </button>
-      ) : (
-        <>
-          <button type="button" className="link" onClick={() => onNavigate('apps')}>
-            Apps and schedules
-          </button>
-          <button type="button" className="button button-primary" onClick={() => start(50)}>
-            <Icon name="play" size={16} /> Start 50 min
-          </button>
-        </>
       )}
     </section>
   );

@@ -45,6 +45,7 @@ Milestones in order. Each ends with something that runs. Platform order: Windows
 - [x] Rules (`core/focusSessions.ts`): sessions, weekly schedules (past midnight too), block and allow lists, stricter-only changes during a session
 - [x] Minimise blocked apps in front and visible ones, with a notice; nothing is closed
 - [x] Page with app picker, schedules and a 10-second hold to end early; Overview banner, title bar pill, tray menu
+- [x] Apps and sites timed apart; schedules for particular apps or all of them, and all-day schedules (settings version 2 copies older shared schedules to both)
 - [ ] Optional stricter action: close the app (decided against for now: minimising loses no work)
 - **Done when:** a week of real sessions shows no blocked app getting through and nothing else minimised (not yet checked)
 
@@ -54,6 +55,7 @@ Milestones in order. Each ends with something that runs. Platform order: Windows
 - [x] Rules (`core/siteBlocking.ts`, `shared/sites.ts`): domains, subdomains, presets, the PAC script
 - [x] Local server: refuses blocked sites, never forwards; setting removed at session end, on quit, and after a crash
 - [x] Page with presets; Overview banner counts sites; the Upcoming section is gone
+- [x] Checked by hand in the user's browsers: listed sites blocked, the rest load
 - **Done when:** a week of sessions in Chrome, Edge and Firefox blocks every listed site and nothing else (not yet checked)
 
 ## M7 — Ship Windows 1.0

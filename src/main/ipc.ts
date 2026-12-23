@@ -10,6 +10,7 @@ import {
   type BlockingChange,
   type BlockingState,
   type BlockRules,
+  type SessionTarget,
   type BreakStyle,
   type SessionMinutes,
   type EyeBreakAction,
@@ -36,8 +37,9 @@ import type { ActivityStore } from './activityStore';
 import type { TimeTracker } from './timeTracker';
 import type { EyeBreaks } from './eyeBreaks';
 import type { AppBlocker } from './appBlocker';
-import { loosens } from '../core/focusSessions';
-import { parseSettings } from '../core/settings';
+import type { SiteBlocker } from './siteBlocker';
+import { loosensApps, loosensSites } from '../core/focusSessions';
+import { parseSettings, SETTINGS_VERSION } from '../core/settings';
 import { IDLE_MINUTES } from '../core/timeTracking';
 
 const MODES: readonly OverlayMode[] = ['blur', 'dim'];
@@ -340,57 +342,87 @@ export function registerEyesIpc(eyes: EyeBreaks, store: SettingsStore): EyeContr
 /** Checks a blocking change with the same rules as the settings file: any problem rejects it. */
 function parseBlockingChange(value: unknown, current: BlockRules): BlockRules {
   const v = asObject(value, 'blocking change');
-  const allowed = ['mode', 'blockList', 'allowList', 'schedules', 'sites'];
-  const unknown = Object.keys(v).filter((k) => !allowed.includes(k));
-  if (unknown.length) throw new Error(`unknown blocking fields: ${unknown.join(', ')}`);
-  const merged = { ...current, ...v };
-  const { settings, problems } = parseSettings({ blocking: merged });
+  const unknownKinds = Object.keys(v).filter((k) => k !== 'apps' && k !== 'sites');
+  if (unknownKinds.length) throw new Error(`unknown blocking fields: ${unknownKinds.join(', ')}`);
+  const merge = <T extends object>(kind: string, now: T, fields: string[]): T => {
+    if (v[kind] === undefined) return now;
+    const c = asObject(v[kind], `${kind} change`);
+    const unknown = Object.keys(c).filter((k) => !fields.includes(k));
+    if (unknown.length) throw new Error(`unknown ${kind} fields: ${unknown.join(', ')}`);
+    return { ...now, ...c };
+  };
+  const apps = merge('apps', current.apps, ['mode', 'blockList', 'allowList', 'schedules']);
+  const sites = merge('sites', current.sites, ['list', 'schedules']);
+  const { settings, problems } = parseSettings({ version: SETTINGS_VERSION, blocking: { apps, sites } });
   if (problems.length) throw new Error(problems.join('; '));
-  const { mode, blockList, allowList, schedules, sites } = settings.blocking;
-  return { mode, blockList, allowList, schedules, sites };
+  const { mode, blockList, allowList, schedules } = settings.blocking.apps;
+  const s = settings.blocking.sites;
+  return { apps: { mode, blockList, allowList, schedules }, sites: { list: s.list, schedules: s.schedules } };
 }
 
 export interface BlockingController extends Controller<BlockingChange, BlockingState> {
-  start(minutes: SessionMinutes): BlockingState;
+  start(target: SessionTarget, minutes: SessionMinutes): BlockingState;
 }
 
-/** App blocking: lists, schedules and focus sessions. During a session, only stricter changes. */
+/** App and website blocking: lists, schedules and sessions, each kind on its own. While a kind is
+ * blocking, its rules can only get stricter. */
 export function registerBlockingIpc(
-  blocker: AppBlocker,
+  apps: AppBlocker,
+  sites: SiteBlocker,
   store: SettingsStore,
   platform: Platform,
   activity: ActivityStore,
   nameOf: (path: string) => string,
   parentWindow: () => BrowserWindow | null,
 ): BlockingController {
+  const state = (): BlockingState => ({ apps: apps.snapshot, sites: sites.snapshot });
   const publish = (): BlockingState => {
-    broadcast(IpcChannel.blockingChanged, blocker.snapshot);
-    return blocker.snapshot;
+    const s = state();
+    broadcast(IpcChannel.blockingChanged, s);
+    return s;
   };
 
   const apply = (change: BlockingChange): BlockingState => {
-    const next = parseBlockingChange(change, blocker.currentRules);
-    if (blocker.snapshot.session && loosens(blocker.currentRules, next)) {
-      throw new Error('During a focus session you can only add apps to the block list.');
+    const now = { apps: apps.currentRules, sites: sites.currentRules };
+    const next = parseBlockingChange(change, now);
+    if (apps.snapshot.active && loosensApps(now.apps, next.apps)) {
+      throw new Error('While apps are blocked you can only add apps and new schedules.');
     }
-    blocker.setRules(next);
+    if (sites.snapshot.active && loosensSites(now.sites, next.sites)) {
+      throw new Error('While sites are blocked you can only add sites and new schedules.');
+    }
+    apps.setRules(next.apps);
+    sites.setRules(next.sites);
     store.update((s) => {
-      s.blocking = { ...next, session: s.blocking.session };
+      s.blocking = {
+        apps: { ...next.apps, session: s.blocking.apps.session },
+        sites: { ...next.sites, session: s.blocking.sites.session },
+      };
     });
     return publish();
   };
 
-  const start = (minutes: SessionMinutes): BlockingState => {
+  const start = (target: SessionTarget, minutes: SessionMinutes): BlockingState => {
     if (!SESSION_MINUTES.includes(minutes)) throw new Error('unknown session length');
-    blocker.start(minutes);
+    if (target !== 'apps' && target !== 'sites' && target !== 'both') throw new Error('unknown session target');
+    // Each kind runs on its own; "both" just starts the two together, skipping one already running.
+    if (target === 'both') {
+      if (!apps.snapshot.session) apps.start(minutes);
+      if (!sites.snapshot.session) sites.start(minutes);
+    } else if (target === 'apps') apps.start(minutes);
+    else sites.start(minutes);
     return publish();
   };
 
-  ipcMain.handle(IpcChannel.getBlocking, () => blocker.snapshot);
+  ipcMain.handle(IpcChannel.getBlocking, state);
   ipcMain.handle(IpcChannel.setBlocking, (_event, raw: unknown) => apply(raw as BlockingChange));
-  ipcMain.handle(IpcChannel.startSession, (_event, minutes: unknown) => start(minutes as SessionMinutes));
-  ipcMain.handle(IpcChannel.endSession, () => {
-    blocker.end();
+  ipcMain.handle(IpcChannel.startSession, (_event, target: unknown, minutes: unknown) =>
+    start(target as SessionTarget, minutes as SessionMinutes),
+  );
+  ipcMain.handle(IpcChannel.endSession, (_event, kind: unknown) => {
+    if (kind === 'apps') apps.end();
+    else if (kind === 'sites') sites.end();
+    else throw new Error('unknown kind');
     return publish();
   });
 
@@ -435,7 +467,7 @@ export function registerBlockingIpc(
     return result;
   });
 
-  return { apply, start, state: () => blocker.snapshot };
+  return { apply, start, state };
 }
 
 /** App-wide: version, theme, where settings live. `onTheme` lets windows restyle their title bar. */

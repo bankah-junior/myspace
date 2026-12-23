@@ -1,47 +1,36 @@
-// App blocking in the main process (F2): runs focus sessions (by hand or from a schedule) and, during
-// one, minimises any blocked app that comes to the front, with a short notice. Nothing is closed.
+// App blocking in the main process (F2): while apps are blocked (a session started by hand, or a
+// schedule), minimises any blocked app that comes to the front, with a short notice. Nothing is
+// closed. A schedule may block only particular apps; a session blocks the whole list.
 import { basename } from 'node:path';
-import {
-  dueSchedule,
-  isBlocked,
-  nextScheduleStart,
-  sessionOver,
-  startSession,
-  type BlockContext,
-} from '../core/focusSessions';
+import { isBlocked, type BlockContext } from '../core/focusSessions';
 import type { FrontApp, Platform } from '../platform';
-import type { BlockingState, BlockRules, Session, SessionMinutes } from '../shared/ipc';
+import type { AppBlockingState, AppRules, FocusStatus, Session, SessionMinutes } from '../shared/ipc';
 import { BlockNotice } from './blockNotice';
+import { FocusTimer } from './focusTimer';
 import { log } from './log';
-import type { SiteStatus } from './siteBlocker';
 
-/** How often the app in front is checked during a session. */
+/** How often the app in front is checked while blocking. */
 const CHECK_MS = 300;
 /** How often every open window is checked, for blocked apps visible but not in front. */
 const SWEEP_MS = 2000;
-/** How often schedules are checked. */
-const SCHEDULE_MS = 5000;
 /** The same app blocked again this soon shows no new notice. */
 const NOTICE_AGAIN_MS = 4000;
 
 export class AppBlocker {
-  private rules: BlockRules;
-  private session: Session | null = null;
-  private readonly endedEarly = new Map<string, number>();
+  private rules: AppRules;
+  private readonly timer: FocusTimer;
+  private status: FocusStatus;
   private checkTimer: NodeJS.Timeout | undefined;
-  private readonly scheduleTimer: NodeJS.Timeout;
   private blockedCount = 0;
   private lastBlocked: string | null = null;
   private lastNotice = { path: '', at: 0 };
   private lastSweep = 0;
   private readonly notice = new BlockNotice();
   private readonly ctx: BlockContext;
-  /** Website blocking's state, shown with the session (set once the site blocker exists). */
-  siteStatus: () => SiteStatus = () => ({ sitesAvailable: false, sitesUnavailableReason: null, sitesActive: false });
 
   constructor(
     private readonly platform: Platform,
-    rules: BlockRules,
+    rules: AppRules,
     saved: Session | null,
     private readonly nameOf: (path: string) => string,
     /** Called whenever the state changes; `persist` is the hand-started session to keep, if any. */
@@ -49,110 +38,94 @@ export class AppBlocker {
   ) {
     this.rules = rules;
     this.ctx = { selfPath: process.execPath, systemRoot: process.env['SystemRoot'] ?? null };
-    if (saved && !sessionOver(saved, Date.now())) this.begin(saved, 'restored');
-    this.scheduleTimer = setInterval(() => this.checkSchedules(), SCHEDULE_MS);
-    this.checkSchedules();
+    this.timer = new FocusTimer('apps', rules.schedules, saved, (status) => this.statusChanged(status));
+    this.status = { ...this.timer.status, active: false };
+  }
+
+  /** Starts checking; call once whoever listens to `onChange` is ready. */
+  begin(): void {
+    this.timer.begin();
   }
 
   get available(): boolean {
     return this.platform.name === 'windows';
   }
 
-  get snapshot(): BlockingState {
+  get snapshot(): AppBlockingState {
     return {
       ...this.rules,
+      ...this.timer.status,
       available: this.available,
-      session: this.session,
-      nextScheduleAt: nextScheduleStart(this.rules.schedules, Date.now()),
       blockedCount: this.blockedCount,
       lastBlocked: this.lastBlocked,
-      ...this.siteStatus(),
     };
   }
 
-  get currentRules(): BlockRules {
+  get currentRules(): AppRules {
     return this.rules;
   }
 
-  setRules(rules: BlockRules): void {
+  setRules(rules: AppRules): void {
     this.rules = rules;
-    if (this.session) this.sweep();
-    this.checkSchedules();
+    this.timer.setSchedules(rules.schedules);
+    if (this.status.active) this.sweep();
     this.changed();
   }
 
   start(minutes: SessionMinutes): void {
-    if (this.session) throw new Error('a focus session is already running');
-    this.begin(startSession(minutes, Date.now()), 'started');
+    this.timer.start(minutes);
   }
 
-  /** Ends the session early. A schedule's session stays off until that schedule's window ends. */
+  /** Ends app blocking now; a schedule's run stays off until that run would have ended. */
   end(): void {
-    const s = this.session;
-    if (!s) return;
-    if (s.scheduleId && s.endsAt) this.endedEarly.set(s.scheduleId, s.endsAt);
-    this.finish('ended early');
+    this.timer.end();
   }
 
   dispose(): void {
-    clearInterval(this.scheduleTimer);
+    this.timer.dispose();
     clearInterval(this.checkTimer);
     this.notice.dispose();
   }
 
-  private begin(session: Session, how: string): void {
-    this.session = session;
-    this.blockedCount = 0;
-    this.lastBlocked = null;
-    const until = session.endsAt ? new Date(session.endsAt).toLocaleTimeString() : 'ended by hand';
-    log.info(`focus session ${how}${session.scheduleId ? ' by a schedule' : ''}, until ${until}`);
-    clearInterval(this.checkTimer);
-    if (this.available) {
-      this.sweep();
-      this.checkTimer = setInterval(() => this.check(), CHECK_MS);
+  private statusChanged(status: FocusStatus): void {
+    const wasActive = this.status.active;
+    this.status = status;
+    if (status.active && !wasActive) {
+      this.blockedCount = 0;
+      this.lastBlocked = null;
     }
-    this.changed();
-  }
-
-  private finish(how: string): void {
-    this.session = null;
-    clearInterval(this.checkTimer);
-    this.checkTimer = undefined;
-    this.notice.hide();
-    log.info(`focus session ${how} (${this.blockedCount} block(s))`);
+    if (status.active && this.available) {
+      this.checkTimer ??= setInterval(() => this.check(), CHECK_MS);
+      this.sweep();
+    } else if (!status.active) {
+      if (wasActive) log.info(`apps: blocking off (${this.blockedCount} block(s))`);
+      clearInterval(this.checkTimer);
+      this.checkTimer = undefined;
+      this.notice.hide();
+    }
     this.changed();
   }
 
   private changed(): void {
-    const s = this.session;
-    this.onChange(s && !s.scheduleId && s.endsAt ? s : null);
+    this.onChange(this.timer.persist);
   }
 
-  private checkSchedules(): void {
-    const now = Date.now();
-    for (const [id, until] of this.endedEarly) if (until <= now) this.endedEarly.delete(id);
-    if (this.session) {
-      if (sessionOver(this.session, now)) this.finish('over');
-      else return;
-    }
-    const due = dueSchedule(this.rules.schedules, now, this.endedEarly);
-    if (due) this.begin(due, 'started');
+  private blocks(path: string): boolean {
+    return isBlocked(path, this.rules, this.ctx, this.status.blocking);
   }
 
-  /** Minimises every blocked app with a window showing: at the start of a session, then every few
-   * seconds, for apps that open or restore without coming to the front. */
+  /** Minimises every blocked app with a window showing: when blocking starts, then every few seconds,
+   * for apps that open or restore without coming to the front. */
   private sweep(): void {
     if (!this.available) return;
     this.lastSweep = Date.now();
     for (const app of this.platform.openApps()) {
-      if (isBlocked(app.path, this.rules, this.ctx) && this.platform.minimizeApp(app) > 0) this.blocked(app.path, true);
+      if (this.blocks(app.path) && this.platform.minimizeApp(app) > 0) this.blocked(app.path, true);
     }
   }
 
   private check(): void {
-    const s = this.session;
-    if (!s) return;
-    if (sessionOver(s, Date.now())) return this.checkSchedules();
+    if (!this.status.active) return;
     if (Date.now() - this.lastSweep >= SWEEP_MS) this.sweep();
     let front: FrontApp | null;
     try {
@@ -161,20 +134,21 @@ export class AppBlocker {
       log.warn(`could not read the app in front: ${String(e)}`);
       return;
     }
-    if (!front || !isBlocked(front.path, this.rules, this.ctx)) return;
+    if (!front || !this.blocks(front.path)) return;
 
     this.blocked(front.path, this.platform.minimizeApp(front) > 0);
   }
 
   private blocked(path: string, minimised: boolean): void {
-    const s = this.session;
-    if (!s) return;
+    if (!this.status.active) return;
     const name = this.listedName(path) ?? this.nameOf(path) ?? basename(path);
     this.blockedCount++;
     this.lastBlocked = name;
     const now = Date.now();
     if (this.lastNotice.path !== path || now - this.lastNotice.at > NOTICE_AGAIN_MS) {
-      this.notice.show({ name, until: s.endsAt, mode: this.rules.mode, minimised });
+      // Particular apps from a schedule are on the block list, so the notice reads as block mode.
+      const mode = this.status.blocking === 'all' ? this.rules.mode : 'block';
+      this.notice.show({ name, until: this.status.until, mode, minimised });
       log.info(`blocked ${name}${minimised ? '' : " (couldn't minimise it)"}`);
       this.changed();
     }

@@ -4,7 +4,15 @@
 // A settings file can be old, hand-edited or damaged. Reading it never fails: each field that is
 // missing or wrong falls back to its default, the rest are kept, and every problem is reported.
 import type { DisplayKey } from './displays';
-import { MINUTES_PER_DAY, type AppRef, type BlockMode, type Schedule, type Session } from '../shared/ipc';
+import {
+  MINUTES_PER_DAY,
+  type AppRef,
+  type AppRules,
+  type BlockKind,
+  type Schedule,
+  type Session,
+  type SiteRules,
+} from '../shared/ipc';
 import { normalizeDomain } from '../shared/sites';
 import { DEFAULT_IDLE_MINUTES, IDLE_MINUTES } from './timeTracking';
 import type {
@@ -17,7 +25,8 @@ import type {
   Theme,
 } from '../shared/ipc';
 
-export const SETTINGS_VERSION = 1;
+/** 2: apps and sites are blocked on their own timings (was one shared session and schedules). */
+export const SETTINGS_VERSION = 2;
 
 export interface Settings {
   version: typeof SETTINGS_VERSION;
@@ -41,14 +50,10 @@ export interface Settings {
     enabled: boolean;
     style: BreakStyle;
   };
+  /** Each kind keeps a session started by hand with an end time, so it survives a restart. */
   blocking: {
-    mode: BlockMode;
-    blockList: AppRef[];
-    allowList: AppRef[];
-    schedules: Schedule[];
-    sites: string[];
-    /** A session started by hand with an end time, kept so it survives a restart. */
-    session: Session | null;
+    apps: AppRules & { session: Session | null };
+    sites: SiteRules & { session: Session | null };
   };
   appearance: {
     theme: Theme;
@@ -66,7 +71,10 @@ export function defaultSettings(): Settings {
     onlooker: { enabled: false, restore: 'auto', cardPlacement: 'all' },
     tracking: { enabled: false, idleMinutes: DEFAULT_IDLE_MINUTES },
     eyes: { enabled: false, style: 'card' },
-    blocking: { mode: 'block', blockList: [], allowList: [], schedules: [], sites: [], session: null },
+    blocking: {
+      apps: { mode: 'block', blockList: [], allowList: [], schedules: [], session: null },
+      sites: { list: [], schedules: [], session: null },
+    },
     appearance: { theme: 'system' },
     general: { trayNoteShown: false },
   };
@@ -85,11 +93,11 @@ const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !
 class Reader {
   readonly problems: string[] = [];
 
-  section(parent: Obj, key: string): Obj {
+  section(parent: Obj, key: string, path = key): Obj {
     const value = parent[key];
     if (value === undefined) return {};
     if (isObj(value)) return value;
-    this.problems.push(`${key}: expected an object`);
+    this.problems.push(`${path}: expected an object`);
     return {};
   }
 
@@ -135,16 +143,33 @@ class Reader {
     });
   }
 
-  schedules(value: unknown, path: string): Schedule[] {
-    const minute = (v: unknown): v is number =>
-      Number.isInteger(v) && (v as number) >= 0 && (v as number) < MINUTES_PER_DAY;
+  /** Weekly schedules. `kind` says what their particular targets are: app paths or domains. */
+  schedules(value: unknown, path: string, kind: BlockKind): Schedule[] {
+    const minute = (v: unknown, max: number): v is number =>
+      Number.isInteger(v) && (v as number) >= 0 && (v as number) <= max;
+    const target = (t: unknown): string | null => {
+      if (typeof t !== 'string') return null;
+      if (kind === 'sites') return normalizeDomain(t) === t ? t : null;
+      return t.length <= 1024 && /^[a-z]:\\.+\.exe$/i.test(t) ? t : null;
+    };
     const items = this.list(value, path, 'a schedule', (item) => {
       if (!isObj(item) || typeof item.id !== 'string' || !/^[\w-]{1,40}$/.test(item.id)) return null;
-      if (!minute(item.start) || !minute(item.end) || item.start === item.end) return null;
+      // End may be midnight at the end of the day (all day: 0 to 24:00).
+      if (!minute(item.start, MINUTES_PER_DAY - 1) || !minute(item.end, MINUTES_PER_DAY) || item.start === item.end) {
+        return null;
+      }
       if (!Array.isArray(item.days) || !item.days.every((d) => Number.isInteger(d) && d >= 0 && d <= 6)) return null;
       if (typeof item.enabled !== 'boolean') return null;
+      // Before version 2 schedules had no targets: they blocked everything.
+      let targets: Schedule['targets'] = 'all';
+      if (item.targets !== undefined && item.targets !== 'all') {
+        if (!Array.isArray(item.targets) || item.targets.length > 500) return null;
+        const read = item.targets.map(target);
+        if (read.some((t) => t === null)) return null;
+        targets = [...new Set(read as string[])];
+      }
       const days = [...new Set(item.days as number[])].sort((a, b) => a - b);
-      return { id: item.id, days, start: item.start, end: item.end, enabled: item.enabled };
+      return { id: item.id, days, start: item.start, end: item.end, enabled: item.enabled, targets };
     });
     return items.slice(0, 20);
   }
@@ -170,7 +195,7 @@ class Reader {
       this.problems.push(`${path}: not a session, ignored`);
       return null;
     }
-    return { startedAt: value.startedAt as number, endsAt: value.endsAt as number, scheduleId: null };
+    return { startedAt: value.startedAt as number, endsAt: value.endsAt as number };
   }
 
   displays(value: unknown, path: string): DisplayKey[] {
@@ -200,23 +225,43 @@ class Reader {
   }
 }
 
-export function parseSettings(raw: unknown): ParseResult {
+/** Version 1 kept one shared set of sessions and schedules for apps and sites. Version 2 gives each its
+ * own: both start with the old schedules, so nothing blocks differently after updating. */
+function migrateBlocking(raw: Record<string, unknown>): Record<string, unknown> {
+  const b = raw.blocking;
+  const old =
+    isObj(b) && !('apps' in b) && ['mode', 'blockList', 'allowList', 'schedules', 'session'].some((k) => k in b);
+  if (!old) return raw;
+  const { sites, ...apps } = b;
+  const schedules: unknown[] = Array.isArray(b.schedules) ? b.schedules : [];
+  const copy = (s: unknown): unknown =>
+    isObj(s) && typeof s.id === 'string' ? { ...s, id: `${s.id.slice(0, 34)}-sites` } : s;
+  return {
+    ...raw,
+    blocking: { apps, sites: { list: sites, schedules: schedules.map(copy), session: b.session } },
+  };
+}
+
+export function parseSettings(input: unknown): ParseResult {
   const d = defaultSettings();
-  if (!isObj(raw)) return { settings: d, problems: ['settings: expected an object, using defaults'] };
+  if (!isObj(input)) return { settings: d, problems: ['settings: expected an object, using defaults'] };
 
   const r = new Reader();
-  const version = raw.version;
+  const version = input.version;
   if (version !== undefined && typeof version !== 'number') r.problems.push('version: expected a number');
   if (typeof version === 'number' && version > SETTINGS_VERSION) {
     r.problems.push(`version ${version} is newer than this app understands (${SETTINGS_VERSION}); reading what it can`);
   }
-  // Future migrations go here: transform `raw` from version N to N+1 before reading it.
+  // Migrations: transform the file from version N to N+1 before reading it.
+  const raw = migrateBlocking(input);
 
   const focus = r.section(raw, 'focus');
   const onlooker = r.section(raw, 'onlooker');
   const tracking = r.section(raw, 'tracking');
   const eyes = r.section(raw, 'eyes');
   const blocking = r.section(raw, 'blocking');
+  const apps = r.section(blocking, 'apps', 'blocking.apps');
+  const sites = r.section(blocking, 'sites', 'blocking.sites');
   const appearance = r.section(raw, 'appearance');
   const general = r.section(raw, 'general');
 
@@ -247,12 +292,18 @@ export function parseSettings(raw: unknown): ParseResult {
       style: r.oneOf(eyes.style, ['card', 'screen', 'notification'] as const, d.eyes.style, 'eyes.style'),
     },
     blocking: {
-      mode: r.oneOf(blocking.mode, ['block', 'allow'] as const, d.blocking.mode, 'blocking.mode'),
-      blockList: r.apps(blocking.blockList, 'blocking.blockList'),
-      allowList: r.apps(blocking.allowList, 'blocking.allowList'),
-      schedules: r.schedules(blocking.schedules, 'blocking.schedules'),
-      sites: r.sites(blocking.sites, 'blocking.sites'),
-      session: r.session(blocking.session, 'blocking.session'),
+      apps: {
+        mode: r.oneOf(apps.mode, ['block', 'allow'] as const, d.blocking.apps.mode, 'blocking.apps.mode'),
+        blockList: r.apps(apps.blockList, 'blocking.apps.blockList'),
+        allowList: r.apps(apps.allowList, 'blocking.apps.allowList'),
+        schedules: r.schedules(apps.schedules, 'blocking.apps.schedules', 'apps'),
+        session: r.session(apps.session, 'blocking.apps.session'),
+      },
+      sites: {
+        list: r.sites(sites.list, 'blocking.sites.list'),
+        schedules: r.schedules(sites.schedules, 'blocking.sites.schedules', 'sites'),
+        session: r.session(sites.session, 'blocking.sites.session'),
+      },
     },
     appearance: {
       theme: r.oneOf(appearance.theme, ['system', 'light', 'dark'] as const, d.appearance.theme, 'appearance.theme'),

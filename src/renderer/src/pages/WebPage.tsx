@@ -1,29 +1,33 @@
 import { useState } from 'react';
+import { END_HOLD_MS } from '../../../shared/ipc';
 import { normalizeDomain, SITE_PRESETS } from '../../../shared/sites';
-import { Dot } from '../components/controls';
+import { FocusHero, Schedules } from '../components/Focus';
 import { Icon } from '../components/Icon';
 import { ErrorNote, PageHeader } from '../components/PageHeader';
 import type { useBlocking } from '../hooks';
-import type { PageId } from '../nav';
 
-type Props = ReturnType<typeof useBlocking> & { onNavigate: (page: PageId) => void };
+type Props = ReturnType<typeof useBlocking>;
 
-const timeOfDay = (ms: number): string =>
-  new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
-
-export function WebPage({ blocking: b, setBlocking, start, error, onNavigate }: Props): React.JSX.Element {
+export function WebPage({ blocking, setBlocking, start, end, error }: Props): React.JSX.Element {
   const [typed, setTyped] = useState('');
   const [invalid, setInvalid] = useState(false);
-  const sites = b?.sites ?? [];
-  const session = b?.session ?? null;
-  const locked = session !== null;
-  const available = b?.sitesAvailable ?? false;
+  const b = blocking?.sites ?? null;
+  const sites = b?.list ?? [];
+  const locked = b?.active ?? false;
 
   const addSites = (domains: string[]): void => {
     const next = [...sites, ...domains.filter((d) => !sites.includes(d))];
-    if (next.length !== sites.length) setBlocking({ sites: next });
+    if (next.length !== sites.length) setBlocking({ sites: { list: next } });
   };
-  const removeSites = (domains: string[]): void => setBlocking({ sites: sites.filter((d) => !domains.includes(d)) });
+  // A removed site also leaves the schedules that named it.
+  const removeSites = (domains: string[]): void => {
+    const schedules = (b?.schedules ?? []).map((s) => {
+      if (s.targets === 'all') return s;
+      const targets = s.targets.filter((t) => !domains.includes(t));
+      return { ...s, targets: targets.length ? targets : ('all' as const) };
+    });
+    setBlocking({ sites: { list: sites.filter((d) => !domains.includes(d)), schedules } });
+  };
 
   const submit = (e: React.FormEvent): void => {
     e.preventDefault();
@@ -37,54 +41,32 @@ export function WebPage({ blocking: b, setBlocking, start, error, onNavigate }: 
     setInvalid(false);
   };
 
-  const status = !b
-    ? '…'
-    : !available
-      ? 'Not available on this computer.'
-      : session
-        ? b.sitesActive
-          ? `Blocking ${sites.length} ${sites.length === 1 ? 'site' : 'sites'} ${session.endsAt ? `until ${timeOfDay(session.endsAt)}` : 'until you end the session'}.`
-          : 'Add sites below to block them in this session.'
-        : sites.length
-          ? `${sites.length} ${sites.length === 1 ? 'site' : 'sites'} will be blocked in your next focus session.`
-          : 'Add the sites that pull you away, then start a focus session.';
-
   return (
     <div className="page">
       <PageHeader
         eyebrow="Protect"
         title="Website blocking"
-        subtitle="During a focus session, the sites you list won’t load, in every browser that uses Windows’ proxy settings."
+        subtitle="While sites are blocked, the sites you list won’t load, in every browser that uses Windows’ proxy settings."
       />
 
-      {b && !available && b.sitesUnavailableReason && <p className="note">{b.sitesUnavailableReason}</p>}
+      {b && !b.available && b.unavailableReason && <p className="note">{b.unavailableReason}</p>}
 
-      <section className={`hero-card ${b?.sitesActive ? 'is-live' : ''}`}>
-        <div className="hero-main">
-          <div className="hero-state">
-            <span className={`hero-badge ${b?.sitesActive ? 'on' : ''}`}>
-              <Icon name="globe" size={22} />
-            </span>
-            <div>
-              <h2>{session ? 'Focus session on' : 'No focus session'}</h2>
-              <p className="muted status-line">
-                {b?.sitesActive && <Dot tone="live" />}
-                {status}
-              </p>
-            </div>
-          </div>
-        </div>
-        <div className="session-start">
-          {!session && (
-            <button type="button" className="button button-primary" disabled={!b?.available} onClick={() => start(50)}>
-              <Icon name="play" size={16} /> Start 50 min
-            </button>
-          )}
-          <button type="button" className="link" onClick={() => onNavigate('apps')}>
-            {session ? 'Session and apps' : 'Session lengths, apps and schedules'} <Icon name="arrow" size={14} />
-          </button>
-        </div>
-      </section>
+      <FocusHero
+        kind="sites"
+        icon="globe"
+        status={b}
+        nameOf={(d) => d}
+        progress={
+          b?.applied
+            ? 'Blocked sites won’t load in your browsers. Every other site works as usual.'
+            : b?.active && b.blocking !== 'all' && b.blocking.length === 0
+              ? 'This schedule’s sites are no longer on your list.'
+              : undefined
+        }
+        emptyNote={sites.length === 0 ? 'Your list is empty, so nothing will be blocked yet.' : null}
+        onStart={(m) => start('sites', m)}
+        onEnd={() => end('sites')}
+      />
 
       <div className="grid-2">
         <section className="panel">
@@ -120,7 +102,7 @@ export function WebPage({ blocking: b, setBlocking, start, error, onNavigate }: 
                     type="button"
                     className="icon-button"
                     aria-label={`Remove ${d}`}
-                    title={locked ? 'Locked during a focus session' : 'Remove'}
+                    title={locked ? 'Locked while sites are blocked' : 'Remove'}
                     disabled={locked}
                     onClick={() => removeSites([d])}
                   >
@@ -130,7 +112,7 @@ export function WebPage({ blocking: b, setBlocking, start, error, onNavigate }: 
               ))}
             </ul>
           )}
-          {locked && <p className="muted small">During a session you can add sites, but not remove them.</p>}
+          {locked && <p className="muted small">While sites are blocked you can add sites, but not remove them.</p>}
         </section>
 
         <section className="panel">
@@ -153,7 +135,7 @@ export function WebPage({ blocking: b, setBlocking, start, error, onNavigate }: 
                       type="button"
                       className="button"
                       disabled={locked}
-                      title={locked ? 'Locked during a focus session' : undefined}
+                      title={locked ? 'Locked while sites are blocked' : undefined}
                       onClick={() => removeSites(p.domains)}
                     >
                       <Icon name="check" size={16} /> Added
@@ -169,6 +151,21 @@ export function WebPage({ blocking: b, setBlocking, start, error, onNavigate }: 
           </ul>
         </section>
       </div>
+
+      <section className="panel">
+        <h3>Schedules</h3>
+        <p className="muted small">
+          Block sites at set times every week, apart from app blocking: all of them, or only the ones you pick.
+        </p>
+        <Schedules
+          kind="sites"
+          schedules={b?.schedules ?? []}
+          choices={sites.map((d) => ({ value: d, label: d }))}
+          allLabel="All listed sites"
+          locked={locked}
+          onChange={(s) => setBlocking({ sites: { schedules: s } })}
+        />
+      </section>
 
       <section className="panel">
         <h3>How it works</h3>
@@ -187,6 +184,7 @@ export function WebPage({ blocking: b, setBlocking, start, error, onNavigate }: 
           </li>
           <li>
             <Icon name="check" size={16} /> Only listed sites go through MySpace; every other site connects as usual.
+            Stopping early takes a {END_HOLD_MS / 1000}-second hold.
           </li>
         </ul>
       </section>

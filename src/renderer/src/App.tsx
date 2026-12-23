@@ -64,7 +64,7 @@ export function App(): React.JSX.Element {
         {page === 'time' && <TimePage {...time} />}
         {page === 'eyes' && <EyesPage {...eyes} />}
         {page === 'apps' && <AppsPage {...blocking} />}
-        {page === 'web' && <WebPage {...blocking} onNavigate={setPage} />}
+        {page === 'web' && <WebPage {...blocking} />}
         {page === 'settings' && <SettingsPage {...app} />}
       </main>
     </div>
@@ -101,14 +101,8 @@ function TitleBar({
             {guard.alert ? 'Screens hidden' : guard.camera === 'watching' ? 'Guard watching' : 'Guard starting'}
           </span>
         )}
-        {blocking?.session && (
-          <span className="pill pill-on">
-            <Dot tone="live" />
-            {blocking.session.endsAt
-              ? `Focus session until ${new Date(blocking.session.endsAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`
-              : 'Focus session'}
-          </span>
-        )}
+        {blocking?.apps.active && <BlockPill label="Apps blocked" until={blocking.apps.until} />}
+        {blocking?.sites.active && <BlockPill label="Sites blocked" until={blocking.sites.until} />}
         {eyes?.enabled && <EyePill eyes={eyes} />}
         {time?.enabled && (
           <span className={`pill ${time.status === 'counting' ? 'pill-live' : ''}`}>
@@ -118,6 +112,17 @@ function TitleBar({
         )}
       </div>
     </header>
+  );
+}
+
+function BlockPill({ label, until }: { label: string; until: number | null }) {
+  return (
+    <span className="pill pill-on">
+      <Dot tone="live" />
+      {until
+        ? `${label} until ${new Date(until).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`
+        : label}
+    </span>
   );
 }
 

@@ -83,33 +83,47 @@ export interface AppRef {
 /** block: listed apps can't be used during a session. allow: only listed apps can. */
 export type BlockMode = 'block' | 'allow';
 
+/** What a focus session blocks: apps or websites. Each has its own sessions and schedules. */
+export type BlockKind = 'apps' | 'sites';
+export const BLOCK_KINDS: readonly BlockKind[] = ['apps', 'sites'];
+
 /** A weekly time window: on each of `days` (0 = Sunday), from `start` to `end` minutes after midnight.
- * An `end` before `start` runs past midnight into the next day. */
+ * An `end` before `start` runs past midnight into the next day; 0 to MINUTES_PER_DAY is all day. */
 export interface Schedule {
   id: string;
   days: number[];
   start: number;
   end: number;
   enabled: boolean;
+  /** 'all': everything on the list. Otherwise particular apps (paths) or sites (domains) from it. */
+  targets: 'all' | string[];
 }
 
 export const MINUTES_PER_DAY = 24 * 60;
 
-export interface BlockRules {
+export interface AppRules {
   mode: BlockMode;
   blockList: AppRef[];
   allowList: AppRef[];
   schedules: Schedule[];
-  /** Blocked websites (domains, subdomains included), during the same sessions. */
-  sites: string[];
 }
 
+export interface SiteRules {
+  /** Blocked websites: domains, subdomains included. */
+  list: string[];
+  schedules: Schedule[];
+}
+
+export interface BlockRules {
+  apps: AppRules;
+  sites: SiteRules;
+}
+
+/** A session started by hand: it blocks everything on the list. */
 export interface Session {
   startedAt: number;
   /** null: until ended by hand. */
   endsAt: number | null;
-  /** The schedule that started it, or null when started by hand. */
-  scheduleId: string | null;
 }
 
 /** Session lengths offered, in minutes; null is "until I end it". */
@@ -119,22 +133,54 @@ export type SessionMinutes = (typeof SESSION_MINUTES)[number];
 /** How long "End session" must be held. */
 export const END_HOLD_MS = 10_000;
 
-export interface BlockingState extends BlockRules {
-  available: boolean;
-  session: Session | null;
-  /** When a schedule next starts a session, within a week. */
-  nextScheduleAt: number | null;
-  /** This session: how many times an app was blocked, and the last one. */
-  blockedCount: number;
-  lastBlocked: string | null;
-  /** Website blocking: whether it can run here, and why not. */
-  sitesAvailable: boolean;
-  sitesUnavailableReason: string | null;
-  /** Sites are being blocked right now. */
-  sitesActive: boolean;
+/** A schedule blocking right now, and when this occurrence ends. */
+export interface RunningSchedule {
+  id: string;
+  endsAt: number;
 }
 
-export type BlockingChange = Partial<BlockRules>;
+/** What one kind is blocking right now. */
+export interface FocusStatus {
+  /** Started by hand, or null. */
+  session: Session | null;
+  running: RunningSchedule[];
+  /** Something is blocked right now (a session or a schedule). */
+  active: boolean;
+  /** When blocking stops; null while active means "until you end it". */
+  until: number | null;
+  /** 'all', or the particular apps (paths) or sites blocked now. */
+  blocking: 'all' | string[];
+  /** When a schedule next starts, within a week. */
+  nextScheduleAt: number | null;
+}
+
+export interface AppBlockingState extends AppRules, FocusStatus {
+  available: boolean;
+  /** Since blocking started: how many times an app was blocked, and the last one. */
+  blockedCount: number;
+  lastBlocked: string | null;
+}
+
+export interface SiteBlockingState extends SiteRules, FocusStatus {
+  /** Whether it can run here, and why not. */
+  available: boolean;
+  unavailableReason: string | null;
+  /** The proxy setting is in place. */
+  applied: boolean;
+}
+
+export interface BlockingState {
+  apps: AppBlockingState;
+  sites: SiteBlockingState;
+}
+
+export interface BlockingChange {
+  apps?: Partial<AppRules>;
+  sites?: Partial<SiteRules>;
+}
+
+/** Which kinds a hand-started session blocks. */
+export type SessionTarget = BlockKind | 'both';
 
 /** An app for the picker, with where it was found. */
 export interface AppChoice extends AppRef {
@@ -272,9 +318,10 @@ export interface MySpaceApi {
   getBlocking(): Promise<BlockingState>;
   setBlocking(change: BlockingChange): Promise<BlockingState>;
   onBlockingChanged(listener: (state: BlockingState) => void): () => void;
-  startSession(minutes: SessionMinutes): Promise<BlockingState>;
-  /** Ends the running session; the page asks for a hold first. */
-  endSession(): Promise<BlockingState>;
+  /** Starts a session for apps, sites or both; each kind then runs (and ends) on its own. */
+  startSession(target: SessionTarget, minutes: SessionMinutes): Promise<BlockingState>;
+  /** Ends one kind's blocking now, schedules included; the page asks for a hold first. */
+  endSession(kind: BlockKind): Promise<BlockingState>;
   /** Open apps and apps from time tracking, to pick from. */
   getAppChoices(): Promise<AppChoice[]>;
   /** Picks a program file in a file dialog; null if cancelled. */

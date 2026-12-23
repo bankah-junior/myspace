@@ -8,7 +8,9 @@ import {
   type AppRef,
   type BlockingChange,
   type BlockingState,
+  type BlockKind,
   type SessionMinutes,
+  type SessionTarget,
   type EyeBreakAction,
   type EyeBreakChange,
   type EyeBreakState,
@@ -52,9 +54,9 @@ const api: MySpaceApi = {
   getBlocking: () => ipcRenderer.invoke(IpcChannel.getBlocking) as Promise<BlockingState>,
   setBlocking: (change: BlockingChange) => ipcRenderer.invoke(IpcChannel.setBlocking, change) as Promise<BlockingState>,
   onBlockingChanged: (listener) => subscribe(IpcChannel.blockingChanged, listener),
-  startSession: (minutes: SessionMinutes) =>
-    ipcRenderer.invoke(IpcChannel.startSession, minutes) as Promise<BlockingState>,
-  endSession: () => ipcRenderer.invoke(IpcChannel.endSession) as Promise<BlockingState>,
+  startSession: (target: SessionTarget, minutes: SessionMinutes) =>
+    ipcRenderer.invoke(IpcChannel.startSession, target, minutes) as Promise<BlockingState>,
+  endSession: (kind: BlockKind) => ipcRenderer.invoke(IpcChannel.endSession, kind) as Promise<BlockingState>,
   getAppChoices: () => ipcRenderer.invoke(IpcChannel.getAppChoices) as Promise<AppChoice[]>,
   browseApp: () => ipcRenderer.invoke(IpcChannel.browseApp) as Promise<AppRef | null>,
   getPathIcons: (paths: string[]) =>
