@@ -6,7 +6,7 @@
     <title>Privacy · MySpace</title>
     <meta
       name="description"
-      content="What MySpace and this website collect: nothing. The app makes no network requests, and the site uses no cookies or trackers."
+      content="What MySpace and this website collect: nothing. The app makes no network requests apart from an opt-in update check, and the site uses no cookies or trackers."
     />
     <link rel="canonical" href="https://test-myspace.netlify.app/privacy.html" />
     <meta name="theme-color" content="#0d0f14" />
@@ -29,7 +29,8 @@
       <h2>The app</h2>
       <ul>
         <li>
-          MySpace makes no network requests. It has no account, no cloud sync, no analytics and no crash reporting.
+          MySpace has no account, no cloud sync, no analytics and no crash reporting. It makes no network requests, with
+          one exception you choose: the update check.
         </li>
         <li>
           Your settings and, if you turn it on, your time-tracking history are stored in one folder on your computer
@@ -47,6 +48,11 @@
           While websites are blocked, MySpace sets your user's proxy script so that blocked sites go to a small server
           on your own computer that refuses them. Nothing is forwarded or logged, and the setting is removed when
           blocking ends.
+        </li>
+        <li>
+          The update check is off until you turn it on (MySpace asks once). When on, it asks GitHub for the latest
+          version a minute after starting and every six hours. GitHub sees that request and your IP address, nothing
+          else. Updates are downloaded from GitHub.
         </li>
       </ul>
 

@@ -60,7 +60,9 @@ Milestones in order. Each ends with something that runs. Platform order: Windows
 
 ## M7 — Ship Windows 1.0
 
-- Installer and auto-update (electron-builder), code signing
+- [x] Installers for Windows, Linux and macOS (electron-builder), built by GitHub Actions
+- [x] Opt-in update check: installs itself on the Windows installer and Linux AppImage, links to the download elsewhere ([ADR-007](adr/ADR-007-opt-in-update-check.md))
+- [ ] Code signing (Windows and macOS)
 - Crash and error logging (local), accessibility pass
 
 ## M8 — Linux · M9 — macOS

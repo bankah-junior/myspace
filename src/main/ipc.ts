@@ -27,6 +27,8 @@ import {
   type OverlayMode,
   type RestoreMode,
   type Theme,
+  type UpdateAction,
+  type UpdateState,
 } from '../shared/ipc';
 import type { Platform } from '../platform';
 import { describeDisplays, displayKey } from './displays';
@@ -38,6 +40,7 @@ import type { TimeTracker } from './timeTracker';
 import type { EyeBreaks } from './eyeBreaks';
 import type { AppBlocker } from './appBlocker';
 import type { SiteBlocker } from './siteBlocker';
+import type { Updater } from './updater';
 import { loosensApps, loosensSites } from '../core/focusSessions';
 import { parseSettings, SETTINGS_VERSION } from '../core/settings';
 import { IDLE_MINUTES } from '../core/timeTracking';
@@ -498,5 +501,26 @@ export function registerAppIpc(store: SettingsStore, platform: Platform, onTheme
     store.update(() => {});
     store.flush();
     shell.showItemInFolder(store.file);
+  });
+}
+
+const UPDATE_ACTIONS: readonly UpdateAction[] = ['check', 'restart', 'download'];
+
+export function registerUpdatesIpc(updater: Updater): void {
+  ipcMain.handle(IpcChannel.getUpdates, (): UpdateState => updater.state);
+
+  ipcMain.handle(IpcChannel.setUpdates, (_event, change: unknown): UpdateState => {
+    if (typeof change !== 'object' || change === null) throw new Error('expected an object');
+    const { enabled, asked } = change as Record<string, unknown>;
+    if (enabled !== undefined && typeof enabled !== 'boolean') throw new Error('enabled: expected true or false');
+    if (asked !== undefined && asked !== true) throw new Error('asked: expected true');
+    updater.set({ ...(enabled !== undefined && { enabled }), ...(asked === true && { asked }) });
+    return updater.state;
+  });
+
+  ipcMain.handle(IpcChannel.updatesAction, (_event, action: unknown): UpdateState => {
+    if (!UPDATE_ACTIONS.includes(action as UpdateAction)) throw new Error('unknown update action');
+    updater.act(action as UpdateAction);
+    return updater.state;
   });
 }

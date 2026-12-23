@@ -18,4 +18,5 @@ MySpace runs with your user's rights and changes a few things on your computer. 
 - **The onlooker guard** uses your camera. Frames must never leave memory: never saved, never sent.
 - **Time tracking** stores app names and paths in a local database. It must never store window titles.
 - **IPC** between the window and the main process: the main process must validate everything it receives.
-- Anything that makes MySpace send data off your computer. It should never do that.
+- **The update check** (opt-in) asks GitHub for the latest release. It must send nothing about the user, open only release pages on github.com, and install only what electron-updater has verified.
+- Anything that makes MySpace send data off your computer. Apart from that update request, it should never do that.

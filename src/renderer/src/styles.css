@@ -2189,3 +2189,45 @@ p {
   cursor: default;
   opacity: 0.6;
 }
+
+/* ---------- Updates ---------- */
+
+/* Above the page, lined up with it. */
+.update-question {
+  max-width: 900px;
+  margin: 28px auto -10px;
+  width: calc(100% - 80px);
+}
+
+.update-status {
+  display: grid;
+  gap: 10px;
+}
+
+.update-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.update-actions:empty {
+  display: none;
+}
+
+.update-progress {
+  width: 100%;
+  height: 6px;
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--border);
+}
+
+.update-progress::-webkit-progress-bar {
+  background: var(--border);
+}
+
+.update-progress::-webkit-progress-value {
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+}

@@ -14,6 +14,7 @@ import {
   registerFocusIpc,
   registerOnlookerIpc,
   registerTimeIpc,
+  registerUpdatesIpc,
 } from './ipc';
 import { log } from './log';
 import { OnlookerGuard } from './onlooker';
@@ -22,6 +23,7 @@ import { pageUrl, preloadPath, registerAppScheme, serveAppScheme } from './pages
 import { SettingsStore } from './settingsStore';
 import { TimeTracker } from './timeTracker';
 import { createTray, type TrayAction } from './tray';
+import { Updater } from './updater';
 
 let overlay: FocusOverlay | undefined;
 let guard: OnlookerGuard | undefined;
@@ -32,6 +34,7 @@ let blocker: AppBlocker | undefined;
 let sites: SiteBlocker | undefined;
 let activity: ActivityStore | undefined;
 let tray: Tray | undefined;
+let updater: Updater | undefined;
 let mainWindow: BrowserWindow | null = null;
 /** Set once the user really quits; until then closing the window only hides it to the tray. */
 let quitting = false;
@@ -191,6 +194,21 @@ if (!app.requestSingleInstanceLock()) {
     sites.begin();
     const blocking = registerBlockingIpc(blocker, sites, store, platform, activity, nameOf, () => mainWindow);
 
+    // Off until the user says yes: it's the only part of MySpace that goes online.
+    updater = new Updater(
+      saved.updates,
+      (u) =>
+        store?.update((s) => {
+          s.updates = u;
+        }),
+      () => {
+        if (updater) broadcast(IpcChannel.updatesChanged, updater.state);
+      },
+      () => openMainWindow('settings'),
+    );
+    registerUpdatesIpc(updater);
+    updater.begin();
+
     tray = createTray({
       open: () => openMainWindow(),
       quit: () => app.quit(),
@@ -207,6 +225,12 @@ if (!app.requestSingleInstanceLock()) {
       ],
       actions: () => {
         const items: TrayAction[] = [];
+        const u = updater?.state;
+        if (u?.status === 'ready') {
+          items.push({ label: `Restart to update to ${u.latest}`, run: () => updater?.act('restart') });
+        } else if (u?.status === 'available') {
+          items.push({ label: `Download MySpace ${u.latest}…`, run: () => updater?.act('download') });
+        }
         const { apps, sites: web } = blocking.state();
         const until = (at: number | null): string =>
           at
@@ -268,6 +292,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on('window-all-closed', () => app.quit());
   app.on('before-quit', () => {
     quitting = true;
+    updater?.dispose();
     eyes?.dispose();
     blocker?.dispose();
     sites?.dispose(); // removes the proxy setting

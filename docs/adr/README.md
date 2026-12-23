@@ -10,3 +10,4 @@ One file per significant decision. Status is **Proposed**, **Accepted**, **Super
 | [004](ADR-004-local-only-no-backend.md)                        | Local only: no backend, no account, no telemetry                                 | Accepted |
 | [005](ADR-005-platform-order.md)                               | Platform order: Windows, then Linux, then macOS                                  | Accepted |
 | [006](ADR-006-onlooker-guard.md)                               | Onlooker guard: count faces on the device with MediaPipe, then hide every screen | Accepted |
+| [007](ADR-007-opt-in-update-check.md)                          | Updates: an opt-in check against GitHub Releases                                 | Accepted |

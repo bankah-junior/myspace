@@ -2,9 +2,10 @@ import type { Theme } from '../../../shared/ipc';
 import { Icon, type IconName } from '../components/Icon';
 import { Logo } from '../components/Logo';
 import { PageHeader } from '../components/PageHeader';
-import type { useAppInfo } from '../hooks';
+import { UpdatesPanel } from '../components/Updates';
+import type { useAppInfo, useUpdates } from '../hooks';
 
-type Props = ReturnType<typeof useAppInfo>;
+type Props = ReturnType<typeof useAppInfo> & { updates: ReturnType<typeof useUpdates> };
 
 const PLATFORM_NAMES: Record<string, string> = { windows: 'Windows', linux: 'Linux', macos: 'macOS' };
 
@@ -14,7 +15,7 @@ const THEMES: { value: Theme; label: string; icon: IconName }[] = [
   { value: 'dark', label: 'Dark', icon: 'moon' },
 ];
 
-export function SettingsPage({ info, setTheme }: Props): React.JSX.Element {
+export function SettingsPage({ info, setTheme, updates }: Props): React.JSX.Element {
   return (
     <div className="page">
       <PageHeader title="Settings" subtitle="Everything you change is saved and comes back when you restart." />
@@ -59,6 +60,8 @@ export function SettingsPage({ info, setTheme }: Props): React.JSX.Element {
         <code className="path">{info?.settingsFile ?? '…'}</code>
       </section>
 
+      <UpdatesPanel {...updates} />
+
       <section className="panel about">
         <Logo size={44} />
         <div>
@@ -66,7 +69,10 @@ export function SettingsPage({ info, setTheme }: Props): React.JSX.Element {
           <p className="muted">
             Version {info?.version ?? '…'} · {PLATFORM_NAMES[info?.platform ?? ''] ?? info?.platform ?? '…'}
           </p>
-          <p className="muted small">No account, no servers, no tracking. Everything stays on this computer.</p>
+          <p className="muted small">
+            No account, no servers, no tracking. Everything stays on this computer; the only request it ever makes is
+            the update check, if you turn it on.
+          </p>
         </div>
       </section>
     </div>

@@ -31,6 +31,7 @@ const full: Settings = {
   },
   appearance: { theme: 'dark' },
   general: { trayNoteShown: true },
+  updates: { enabled: true, asked: true },
 };
 
 describe('parseSettings', () => {
@@ -51,6 +52,13 @@ describe('parseSettings', () => {
     const r = parseSettings({ tracking: { enabled: true, idleMinutes: 7 } });
     expect(r.settings.tracking).toEqual({ enabled: true, idleMinutes: 5 });
     expect(r.problems).toEqual(['tracking.idleMinutes: 7 is not one of 2, 5, 10, 15']);
+  });
+
+  it('keeps the update check off and unasked by default', () => {
+    expect(defaultSettings().updates).toEqual({ enabled: false, asked: false });
+    const r = parseSettings({ updates: { enabled: 'yes', asked: true } });
+    expect(r.settings.updates).toEqual({ enabled: false, asked: true });
+    expect(r.problems).toEqual(['updates.enabled: expected true or false']);
   });
 
   it('keeps eye breaks off, with the card reminder, by default', () => {

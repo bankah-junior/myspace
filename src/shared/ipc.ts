@@ -255,7 +255,53 @@ export interface AppInfo {
   settingsFile: string;
 }
 
+/** Where the update check stands. */
+export type UpdateStatus =
+  | 'off'
+  /** Checking GitHub for a newer version. */
+  | 'checking'
+  | 'up-to-date'
+  /** No release is published yet, or GitHub can't be reached without signing in (a private repository). */
+  | 'no-release'
+  /** A newer version is out; this install only links to it. */
+  | 'available'
+  | 'downloading'
+  /** Downloaded: installs when MySpace restarts. */
+  | 'ready'
+  | 'error';
+
+export interface UpdateState {
+  enabled: boolean;
+  /** The one-time question has been answered. */
+  asked: boolean;
+  /** 'install': downloads and installs itself. 'notify': links to the download page. */
+  method: 'install' | 'notify';
+  status: UpdateStatus;
+  current: string;
+  /** The newer version, once one is found. */
+  latest: string | null;
+  /** Download progress, 0 to 100, while downloading. */
+  progress: number | null;
+  /** When GitHub last answered (ms since the epoch). */
+  checkedAt: number | null;
+  /** A short reason, for 'error'. */
+  error: string | null;
+}
+
+export interface UpdateChange {
+  enabled?: boolean;
+  /** Answer the one-time question without changing `enabled` (a "not now"). */
+  asked?: boolean;
+}
+
+/** check: look now. restart: install a downloaded update. download: open the release page. */
+export type UpdateAction = 'check' | 'restart' | 'download';
+
 export const IpcChannel = {
+  getUpdates: 'updates:get',
+  setUpdates: 'updates:set',
+  updatesChanged: 'updates:changed',
+  updatesAction: 'updates:action',
   getAppInfo: 'app:info',
   setTheme: 'app:theme',
   revealSettings: 'app:reveal-settings',
@@ -334,6 +380,10 @@ export interface MySpaceApi {
   setTheme(theme: Theme): Promise<AppInfo>;
   /** Opens File Explorer at the settings file. */
   revealSettingsFile(): Promise<void>;
+  getUpdates(): Promise<UpdateState>;
+  setUpdates(change: UpdateChange): Promise<UpdateState>;
+  onUpdatesChanged(listener: (state: UpdateState) => void): () => void;
+  updatesAction(action: UpdateAction): Promise<UpdateState>;
 }
 
 /** Exposed to the hidden camera window as `window.detector`. It can only report. */

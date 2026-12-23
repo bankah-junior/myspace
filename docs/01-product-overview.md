@@ -17,7 +17,7 @@ People who work long hours at a computer and lose time to distractions: students
 
 ## Principles
 
-- **Local only.** No account, no server, no telemetry. All data stays on the machine ([ADR-004](adr/ADR-004-local-only-no-backend.md)).
+- **Local only.** No account, no server, no telemetry. All data stays on the machine ([ADR-004](adr/ADR-004-local-only-no-backend.md)); the only request is an update check the user opts into ([ADR-007](adr/ADR-007-opt-in-update-check.md)).
 - **Light in the background.** It runs all day, so idle CPU and memory use are product features, not afterthoughts.
 - **Never in the way.** The overlay never takes focus or clicks; breaks can be postponed; blocking always has a clear way out that takes deliberate effort.
 - **Honest about the platform.** Where an OS can't support a feature (for example blur on Linux Wayland), the app says so instead of half-working.

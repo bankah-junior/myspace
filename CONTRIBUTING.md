@@ -44,9 +44,9 @@ Read [docs/03-architecture.md](docs/03-architecture.md) first. The rules that ma
 
 ## Privacy is a feature
 
-MySpace never sends anything anywhere. Changes must keep it that way:
+MySpace never sends anything anywhere. The one exception is the update check, which is off until the user turns it on ([ADR-007](docs/adr/ADR-007-opt-in-update-check.md)). Changes must keep it that way:
 
-- No network calls, analytics, telemetry or remote assets. The face model and WebAssembly ship with the app.
+- No network calls, analytics, telemetry or remote assets, apart from the opt-in update check. The face model and WebAssembly ship with the app.
 - Camera frames are processed in memory and never saved or sent.
 - Time tracking stores app names, paths and times, never window titles or page contents.
 - Anything that changes a system setting (such as the proxy setting for website blocking) must undo it on exit and after a crash, and must never overwrite a setting it didn't make.

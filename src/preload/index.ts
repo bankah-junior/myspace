@@ -23,6 +23,9 @@ import {
   type TimeChange,
   type TimeReport,
   type TimeState,
+  type UpdateAction,
+  type UpdateChange,
+  type UpdateState,
 } from '../shared/ipc';
 
 function subscribe<T>(channel: string, listener: (value: T) => void): () => void {
@@ -65,6 +68,10 @@ const api: MySpaceApi = {
   getAppInfo: () => ipcRenderer.invoke(IpcChannel.getAppInfo) as Promise<AppInfo>,
   setTheme: (theme: Theme) => ipcRenderer.invoke(IpcChannel.setTheme, theme) as Promise<AppInfo>,
   revealSettingsFile: () => ipcRenderer.invoke(IpcChannel.revealSettings) as Promise<void>,
+  getUpdates: () => ipcRenderer.invoke(IpcChannel.getUpdates) as Promise<UpdateState>,
+  setUpdates: (change: UpdateChange) => ipcRenderer.invoke(IpcChannel.setUpdates, change) as Promise<UpdateState>,
+  onUpdatesChanged: (listener) => subscribe(IpcChannel.updatesChanged, listener),
+  updatesAction: (action: UpdateAction) => ipcRenderer.invoke(IpcChannel.updatesAction, action) as Promise<UpdateState>,
 };
 
 contextBridge.exposeInMainWorld('api', api);

@@ -19,7 +19,7 @@ Local only. No feature makes network requests. Settings are JSON and activity is
 ## Consequences
 
 - No multi-device sync or cloud backup. Export/import of settings and data can cover backups.
-- Updates (M7) are the one exception to consider: checking for an update is a network request, and the user will be told.
+- Updates are the one exception: an opt-in check, off until the user says yes ([ADR-007](ADR-007-opt-in-update-check.md)).
 
 ## Revisit when
 

@@ -18,6 +18,9 @@ import type {
   TimeChange,
   TimeReport,
   TimeState,
+  UpdateAction,
+  UpdateChange,
+  UpdateState,
 } from '../../shared/ipc';
 import { dayKey, weekOf } from './timeFormat';
 
@@ -86,6 +89,33 @@ export function useAppInfo(): { info: AppInfo | null; setTheme: (theme: Theme) =
   }, []);
 
   return { info, setTheme };
+}
+
+export function useUpdates(): {
+  updates: UpdateState | null;
+  setUpdates: (change: UpdateChange) => void;
+  act: (action: UpdateAction) => void;
+  error: string | null;
+} {
+  const [updates, setState] = useState<UpdateState | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void window.api.getUpdates().then(setState);
+    return window.api.onUpdatesChanged(setState);
+  }, []);
+
+  const setUpdates = useCallback((change: UpdateChange) => {
+    setError(null);
+    window.api.setUpdates(change).then(setState, (e: unknown) => setError(message(e)));
+  }, []);
+
+  const act = useCallback((action: UpdateAction) => {
+    setError(null);
+    window.api.updatesAction(action).then(setState, (e: unknown) => setError(message(e)));
+  }, []);
+
+  return { updates, setUpdates, act, error };
 }
 
 export function useTime(): {

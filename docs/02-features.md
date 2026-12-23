@@ -115,3 +115,18 @@ Each feature: what the user gets, how it behaves, and what it needs from the ope
 | Idle detector                       | F3, F4       |
 | Settings store                      | all          |
 | Privileged helper (Windows service) | F5, maybe F2 |
+
+## F7 — Updates (opt-in)
+
+**User gets:** word when a new version is out and, on the Windows installer and the Linux AppImage, the update itself, installed on restart. Off until the user turns it on ([ADR-007](adr/ADR-007-opt-in-update-check.md)).
+
+**Behaviour** (rules in `src/core/updates.ts`, checking in `src/main/updater.ts`)
+
+- A banner on first launch asks once: "Check for new versions?" ("Not now" or "Check for updates"). Settings → Updates switches it at any time.
+- When on: a check a minute after starting, then every six hours, plus "Check now".
+- **Windows installer, AppImage:** the update downloads in the background (with progress in Settings), then "Version X is ready", a notification, and "Restart to update" in Settings and the tray. Otherwise it installs when MySpace next quits.
+- **Portable .exe, .deb, macOS:** "Version X is out", a notification, and "Download X" in Settings and the tray, which opens the release page on github.com.
+- Only stable releases count; drafts and pre-releases are skipped. Only release pages on github.com are opened.
+- Offline or GitHub unreachable: says so quietly in Settings and tries again at the next check. A private repository or no release yet: "No published version to compare with yet."
+
+**Needs from the OS:** nothing beyond network access; electron-updater handles installing on Windows and Linux.

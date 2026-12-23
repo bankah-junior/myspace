@@ -62,6 +62,12 @@ export interface Settings {
     /** The one-time note that closing the window leaves MySpace running in the tray. */
     trayNoteShown: boolean;
   };
+  /** The update check is the only thing that goes online, so it's off until the user says yes. */
+  updates: {
+    enabled: boolean;
+    /** The one-time question has been answered (either way). */
+    asked: boolean;
+  };
 }
 
 export function defaultSettings(): Settings {
@@ -77,6 +83,7 @@ export function defaultSettings(): Settings {
     },
     appearance: { theme: 'system' },
     general: { trayNoteShown: false },
+    updates: { enabled: false, asked: false },
   };
 }
 
@@ -264,6 +271,7 @@ export function parseSettings(input: unknown): ParseResult {
   const sites = r.section(blocking, 'sites', 'blocking.sites');
   const appearance = r.section(raw, 'appearance');
   const general = r.section(raw, 'general');
+  const updates = r.section(raw, 'updates');
 
   const settings: Settings = {
     version: SETTINGS_VERSION,
@@ -310,6 +318,10 @@ export function parseSettings(input: unknown): ParseResult {
     },
     general: {
       trayNoteShown: r.bool(general.trayNoteShown, d.general.trayNoteShown, 'general.trayNoteShown'),
+    },
+    updates: {
+      enabled: r.bool(updates.enabled, d.updates.enabled, 'updates.enabled'),
+      asked: r.bool(updates.asked, d.updates.asked, 'updates.asked'),
     },
   };
   return { settings, problems: r.problems };

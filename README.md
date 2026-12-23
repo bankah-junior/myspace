@@ -26,7 +26,7 @@ MySpace blurs everything except the window you're using, blocks the apps and web
 
 Notifications, a second screen, one more tab. Most focus tools only block things. MySpace also makes the rest of the screen go quiet, so the window you're working in is the only thing that stands out, and it does it without an account, a subscription or a server.
 
-- **Private by design.** No account, no cloud, no telemetry. The camera check runs on your computer and frames are never saved or sent.
+- **Private by design.** No account, no cloud, no telemetry. The camera check runs on your computer and frames are never saved or sent. The only thing that ever goes online is an update check, and only if you turn it on.
 - **Gentle, not punishing.** Blocked apps are minimised, never closed. Stopping early takes a deliberate 10-second hold.
 - **Free and open source**, under the MIT licence.
 
@@ -85,19 +85,22 @@ Get the latest version from [GitHub Releases](https://github.com/bankah-junior/m
 | Linux (64-bit)                  | `.AppImage` or `.deb`                                                | Preview: opens, but the features aren't available yet |
 | macOS (Apple silicon and Intel) | `.dmg`                                                               | Preview: opens, but the features aren't available yet |
 
+Turn on **Settings → Updates** (MySpace asks once) to hear about new versions: the Windows installer and the AppImage update themselves, and the other builds link to the download.
+
 The builds aren't code-signed yet. On Windows, SmartScreen may say "Windows protected your PC": choose **More info**, then **Run anyway**. On macOS, right-click the app and choose **Open** the first time.
 
 ## Privacy
 
-MySpace makes no network requests. In detail:
+MySpace makes no network requests, except the update check if you turn it on. In detail:
 
-| Feature                  | What it reads                                                      | What it stores                               |
-| ------------------------ | ------------------------------------------------------------------ | -------------------------------------------- |
-| Focus blur, app blocking | Which window is in front and its program                           | Your settings                                |
-| Website blocking         | Nothing; it sets your proxy script while blocking, then removes it | Your list and schedules                      |
-| Onlooker guard           | Camera frames, in memory only                                      | Nothing                                      |
-| Time tracking (opt-in)   | The program in front, idle time, lock state                        | App names, paths and times, in `activity.db` |
-| Eye breaks               | Idle time, whether a call or full-screen app is running            | Today's breaks                               |
+| Feature                  | What it reads                                                                        | What it stores                               |
+| ------------------------ | ------------------------------------------------------------------------------------ | -------------------------------------------- |
+| Focus blur, app blocking | Which window is in front and its program                                             | Your settings                                |
+| Website blocking         | Nothing; it sets your proxy script while blocking, then removes it                   | Your list and schedules                      |
+| Onlooker guard           | Camera frames, in memory only                                                        | Nothing                                      |
+| Time tracking (opt-in)   | The program in front, idle time, lock state                                          | App names, paths and times, in `activity.db` |
+| Eye breaks               | Idle time, whether a call or full-screen app is running                              | Today's breaks                               |
+| Update check (opt-in)    | Asks GitHub for the latest version; GitHub sees only the request and your IP address | Nothing                                      |
 
 Your data lives in `%APPDATA%\MySpace` and can be cleared from the app.
 

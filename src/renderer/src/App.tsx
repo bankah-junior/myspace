@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Dot } from './components/controls';
 import { Icon } from './components/Icon';
 import { Logo } from './components/Logo';
-import { useAppInfo, useBlocking, useEyeBreaks, useFocus, useOnlooker, useTime } from './hooks';
+import { UpdateQuestion } from './components/Updates';
+import { useAppInfo, useBlocking, useEyeBreaks, useFocus, useOnlooker, useTime, useUpdates } from './hooks';
 import { NAV, type NavItem, type PageId } from './nav';
 import { AppsPage } from './pages/AppsPage';
 import { EyesPage } from './pages/EyesPage';
@@ -21,6 +22,7 @@ export function App(): React.JSX.Element {
   const time = useTime();
   const eyes = useEyeBreaks();
   const blocking = useBlocking();
+  const updates = useUpdates();
 
   // The tray can ask for a page ("End focus session…" opens App blocking).
   useEffect(
@@ -56,6 +58,7 @@ export function App(): React.JSX.Element {
       />
       <Sidebar page={page} onNavigate={setPage} version={app.info?.version} />
       <main className="content" key={page}>
+        <UpdateQuestion {...updates} />
         {page === 'overview' && (
           <OverviewPage focus={focus} guard={guard} time={time} eyes={eyes} blocking={blocking} onNavigate={setPage} />
         )}
@@ -65,7 +68,7 @@ export function App(): React.JSX.Element {
         {page === 'eyes' && <EyesPage {...eyes} />}
         {page === 'apps' && <AppsPage {...blocking} />}
         {page === 'web' && <WebPage {...blocking} />}
-        {page === 'settings' && <SettingsPage {...app} />}
+        {page === 'settings' && <SettingsPage {...app} updates={updates} />}
       </main>
     </div>
   );
