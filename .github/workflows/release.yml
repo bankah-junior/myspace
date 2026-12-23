@@ -43,6 +43,18 @@ jobs:
             echo "::error::Tag ${{ steps.tag.outputs.tag }} doesn't match package.json ($version)"
             exit 1
           fi
+      # One draft for all three builds: if each build made its own, they'd race and split the files.
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "A release for $TAG already exists: the builds add to it."
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+              --title "${TAG#v}" --notes "Draft: check the files, write the notes from CHANGELOG.md, then publish."
+          fi
 
   build:
     name: Build (${{ matrix.name }})
