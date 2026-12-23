@@ -1,0 +1,142 @@
+import { Dot, Switch } from '../components/controls';
+import { Icon } from '../components/Icon';
+import { PageHeader } from '../components/PageHeader';
+import { ScreenMap } from '../components/ScreenMap';
+import type { useFocus, useOnlooker } from '../hooks';
+import type { PageId } from '../nav';
+import { UPCOMING, UPCOMING_ORDER } from './upcoming';
+
+interface Props {
+  focus: ReturnType<typeof useFocus>;
+  guard: ReturnType<typeof useOnlooker>;
+  onNavigate: (page: PageId) => void;
+}
+
+function greeting(now: Date): string {
+  const h = now.getHours();
+  if (h < 5) return 'Working late';
+  if (h < 12) return 'Good morning';
+  if (h < 18) return 'Good afternoon';
+  return 'Good evening';
+}
+
+export function OverviewPage({ focus, guard, onNavigate }: Props): React.JSX.Element {
+  const now = new Date();
+  const f = focus.focus;
+  const g = guard.guard;
+  const date = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+
+  const protections = [f?.enabled, g?.enabled].filter(Boolean).length;
+
+  return (
+    <div className="page">
+      <PageHeader
+        eyebrow={date}
+        title={greeting(now)}
+        subtitle={
+          protections === 0
+            ? 'Nothing is running yet. Pick what you need for this session.'
+            : protections === 2
+              ? 'You’re fully covered: focus blur and onlooker guard are both on.'
+              : 'One protection is on.'
+        }
+      />
+
+      <div className="grid-2">
+        <section className={`tile ${f?.enabled ? 'tile-on' : ''}`}>
+          <div className="tile-top">
+            <span className="tile-icon">
+              <Icon name="focus" size={20} />
+            </span>
+            <Switch
+              label="Focus blur"
+              checked={f?.enabled ?? false}
+              disabled={!f}
+              onChange={(on) => focus.setFocus({ enabled: on })}
+            />
+          </div>
+          <h3>Focus blur</h3>
+          <p className="muted">
+            {f?.enabled
+              ? `${f.mode === 'blur' ? 'Blurring' : 'Dimming'} everything behind your window.`
+              : 'Blur everything behind the window you’re using.'}
+          </p>
+          <button type="button" className="link" onClick={() => onNavigate('focus')}>
+            Effect and screens <Icon name="arrow" size={14} />
+          </button>
+        </section>
+
+        <section className={`tile ${g?.enabled ? (g.alert ? 'tile-alert' : 'tile-on tile-live') : ''}`}>
+          <div className="tile-top">
+            <span className="tile-icon">
+              <Icon name="shield" size={20} />
+            </span>
+            <Switch
+              label="Onlooker guard"
+              checked={g?.enabled ?? false}
+              disabled={!g}
+              onChange={(on) => guard.setGuard({ enabled: on })}
+            />
+          </div>
+          <h3>Onlooker guard</h3>
+          <p className="muted status-line">
+            {g?.enabled ? (
+              <>
+                <Dot tone={g.alert ? 'alert' : g.camera === 'watching' ? 'live' : 'warn'} />
+                {g.alert
+                  ? 'Someone else is in view. Screens hidden.'
+                  : g.camera === 'watching'
+                    ? `Watching · ${g.faces ?? 0} face${g.faces === 1 ? '' : 's'} in view`
+                    : 'Starting the camera…'}
+              </>
+            ) : (
+              'Hide your screens when someone looks over your shoulder.'
+            )}
+          </p>
+          <button type="button" className="link" onClick={() => onNavigate('privacy')}>
+            Guard options <Icon name="arrow" size={14} />
+          </button>
+        </section>
+      </div>
+
+      {f && f.displays.length > 0 && (
+        <section className="panel screens-glance">
+          <div className="panel-head">
+            <div>
+              <h3>Your screens</h3>
+              <p className="muted">
+                {f.displays.length} screen{f.displays.length > 1 ? 's' : ''} ·{' '}
+                {f.enabled ? `${f.displays.filter((d) => !d.exempt).length} blurred` : 'focus blur is off'}
+              </p>
+            </div>
+            <button type="button" className="link" onClick={() => onNavigate('focus')}>
+              Choose screens <Icon name="arrow" size={14} />
+            </button>
+          </div>
+          <ScreenMap displays={f.displays} active={f.enabled} compact />
+        </section>
+      )}
+
+      <section className="on-the-way">
+        <div className="section-title">
+          <h3>On the way</h3>
+          <span className="muted small">Upcoming features, in the order they’re planned</span>
+        </div>
+        <div className="soon-row">
+          {UPCOMING_ORDER.map((id) => {
+            const u = UPCOMING[id];
+            return (
+              <button key={id} type="button" className="soon-card" onClick={() => onNavigate(id)}>
+                <span className="soon-icon">
+                  <Icon name={u.icon} size={18} />
+                </span>
+                <span className="soon-title">{u.title}</span>
+                <span className="soon-meta">{u.milestone}</span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+    </div>
+  );
+}

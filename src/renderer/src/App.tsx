@@ -1,117 +1,118 @@
 import { useEffect, useState } from 'react';
-import type { DisplayInfo, FocusChange, FocusState } from '../../shared/ipc';
-import { OnlookerCard } from './OnlookerCard';
-
-const UPCOMING = ['App blocking', 'Time tracking', '20-20-20 eye breaks', 'Website blocking'];
+import { Dot } from './components/controls';
+import { Icon } from './components/Icon';
+import { Logo } from './components/Logo';
+import { useAppInfo, useFocus, useOnlooker } from './hooks';
+import { NAV, type NavItem, type PageId } from './nav';
+import { FocusPage } from './pages/FocusPage';
+import { OverviewPage } from './pages/OverviewPage';
+import { PrivacyPage } from './pages/PrivacyPage';
+import { SettingsPage } from './pages/SettingsPage';
+import { UpcomingPage } from './pages/UpcomingPage';
 
 export function App(): React.JSX.Element {
-  const [focus, setFocus] = useState<FocusState | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState<PageId>('overview');
+  const focus = useFocus();
+  const guard = useOnlooker();
+  const app = useAppInfo();
 
+  // Ctrl+1 … Ctrl+8 jump to pages, in sidebar order.
   useEffect(() => {
-    void window.api.getFocusState().then(setFocus);
-    return window.api.onFocusChanged(setFocus);
+    const onKey = (e: KeyboardEvent): void => {
+      if (!e.ctrlKey || e.altKey || e.shiftKey) return;
+      const item = NAV[Number(e.key) - 1];
+      if (item) {
+        e.preventDefault();
+        setPage(item.id);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const change = (next: FocusChange): void => {
-    setError(null);
-    window.api.setFocus(next).then(setFocus, (e: unknown) => setError(String(e)));
-  };
-
   return (
-    <main className="app">
-      <header>
-        <h1>MySpace</h1>
-        <p className="muted">Stay on one thing at a time.</p>
-      </header>
-
-      <section className="card">
-        <div className="row">
-          <div>
-            <h2>Focus blur</h2>
-            <p className="muted">Blur everything except the window you're using.</p>
-          </div>
-          <label className="switch">
-            <input
-              type="checkbox"
-              checked={focus?.enabled ?? false}
-              disabled={!focus}
-              onChange={(e) => change({ enabled: e.target.checked })}
-            />
-            <span>{focus?.enabled ? 'On' : 'Off'}</span>
-          </label>
-        </div>
-
-        <fieldset disabled={!focus}>
-          <legend>Effect</legend>
-          {(['blur', 'dim'] as const).map((mode) => (
-            <label key={mode} className="radio">
-              <input
-                type="radio"
-                name="mode"
-                checked={focus?.mode === mode}
-                disabled={mode === 'blur' && !focus?.blurAvailable}
-                onChange={() => change({ mode })}
-              />
-              {mode === 'blur' ? 'Blur' : 'Dim'}
-            </label>
-          ))}
-        </fieldset>
-        {focus && !focus.blurAvailable && (
-          <p className="muted">Blur isn't available on this system, so it dims instead.</p>
-        )}
-
-        {focus && focus.displays.length > 1 && (
-          <Screens displays={focus.displays} onChange={(id, exempt) => change({ display: { id, exempt } })} />
-        )}
-        {error && <p className="error">{error}</p>}
-      </section>
-
-      <OnlookerCard />
-
-      <section className="card">
-        <h2>Coming next</h2>
-        <ul>
-          {UPCOMING.map((f) => (
-            <li key={f}>{f}</li>
-          ))}
-        </ul>
-      </section>
-
-      <footer className="muted">Platform: {focus?.platform ?? '…'}</footer>
-    </main>
+    <div className="shell">
+      <TitleBar focusOn={focus.focus?.enabled ?? false} guard={guard.guard} />
+      <Sidebar page={page} onNavigate={setPage} version={app.info?.version} />
+      <main className="content" key={page}>
+        {page === 'overview' && <OverviewPage focus={focus} guard={guard} onNavigate={setPage} />}
+        {page === 'focus' && <FocusPage {...focus} />}
+        {page === 'privacy' && <PrivacyPage {...guard} />}
+        {(page === 'apps' || page === 'time' || page === 'eyes' || page === 'web') && <UpcomingPage id={page} />}
+        {page === 'settings' && <SettingsPage {...app} />}
+      </main>
+    </div>
   );
 }
 
-interface ScreensProps {
-  displays: DisplayInfo[];
-  onChange: (id: number, exempt: boolean) => void;
+function TitleBar({ focusOn, guard }: { focusOn: boolean; guard: ReturnType<typeof useOnlooker>['guard'] }) {
+  return (
+    <header className="titlebar">
+      <div className="brand">
+        <Logo />
+        <span>MySpace</span>
+      </div>
+      <div className="titlebar-status" aria-live="polite">
+        <span className={`pill ${focusOn ? 'pill-on' : ''}`}>
+          <Dot tone={focusOn ? 'on' : 'off'} />
+          Focus blur {focusOn ? 'on' : 'off'}
+        </span>
+        {guard?.enabled && (
+          <span className={`pill ${guard.alert ? 'pill-alert' : 'pill-live'}`}>
+            <Dot tone={guard.alert ? 'alert' : guard.camera === 'watching' ? 'live' : 'warn'} />
+            {guard.alert ? 'Screens hidden' : guard.camera === 'watching' ? 'Guard watching' : 'Guard starting'}
+          </span>
+        )}
+      </div>
+    </header>
+  );
 }
 
-/** Every screen is blurred by default; the user can choose to keep some sharp. */
-function Screens({ displays, onChange }: ScreensProps): React.JSX.Element {
-  const allExempt = displays.every((d) => d.exempt);
+const GROUPS: { id: NavItem['group']; label?: string }[] = [
+  { id: 'main' },
+  { id: 'protect', label: 'Protect' },
+  { id: 'upcoming', label: 'Upcoming' },
+];
+
+function Sidebar({
+  page,
+  onNavigate,
+  version,
+}: {
+  page: PageId;
+  onNavigate: (page: PageId) => void;
+  version: string | undefined;
+}) {
+  const item = (n: NavItem) => {
+    const index = NAV.indexOf(n) + 1;
+    return (
+      <button
+        key={n.id}
+        type="button"
+        className={`nav-item ${page === n.id ? 'active' : ''}`}
+        aria-current={page === n.id ? 'page' : undefined}
+        title={`${n.label} (Ctrl+${index})`}
+        onClick={() => onNavigate(n.id)}
+      >
+        <Icon name={n.icon} />
+        <span className="nav-label">{n.label}</span>
+        {n.group === 'upcoming' && <span className="chip-soon">Soon</span>}
+      </button>
+    );
+  };
+
   return (
-    <fieldset className="screens">
-      <legend>Screens</legend>
-      <p className="muted">All screens are blurred. Untick a screen to keep it sharp.</p>
-      <ul className="screen-list">
-        {displays.map((d) => (
-          <li key={d.id}>
-            <label className="radio">
-              <input type="checkbox" checked={!d.exempt} onChange={(e) => onChange(d.id, !e.target.checked)} />
-              <span>
-                <strong>{d.name}</strong>
-                {d.label && ` · ${d.label}`} · {d.width}×{d.height}
-                {d.primary && <span className="tag">Main</span>}
-                {d.exempt && <span className="tag">Kept sharp</span>}
-              </span>
-            </label>
-          </li>
-        ))}
-      </ul>
-      {allExempt && <p className="muted">Every screen is kept sharp, so nothing is blurred.</p>}
-      <p className="muted small">For now this resets when MySpace restarts.</p>
-    </fieldset>
+    <nav className="sidebar" aria-label="Pages">
+      {GROUPS.map((g) => (
+        <div key={g.id} className="nav-group">
+          {g.label && <div className="nav-heading">{g.label}</div>}
+          {NAV.filter((n) => n.group === g.id).map(item)}
+        </div>
+      ))}
+      <div className="nav-footer">
+        {NAV.filter((n) => n.group === 'footer').map(item)}
+        <div className="nav-version">{version ? `Version ${version}` : ''}</div>
+      </div>
+    </nav>
   );
 }

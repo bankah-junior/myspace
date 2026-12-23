@@ -22,6 +22,7 @@ export function describeDisplays(exempt: readonly DisplayKey[]): DisplayInfo[] {
       label: display.label || (display.internal ? 'Built-in display' : ''),
       width: key.width,
       height: key.height,
+      bounds: { ...display.bounds },
       primary: display.id === primaryId,
       exempt: isExempt(key, exempt),
     };

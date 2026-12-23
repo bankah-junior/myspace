@@ -9,26 +9,35 @@ import { pageUrl, preloadPath } from './pages';
 import { PrivacyScreen } from './privacyScreen';
 
 const STATUSES: readonly CameraStatus[] = ['starting', 'watching', 'no-camera', 'denied', 'busy', 'error'];
+const PREVIEW_MS = 5000;
+
+export interface OnlookerStart {
+  restore: OnlookerState['restore'];
+  cardPlacement: OnlookerState['cardPlacement'];
+}
 
 export class OnlookerGuard {
-  readonly state: OnlookerState = {
-    enabled: false,
-    restore: DEFAULT_ONLOOKER_SETTINGS.restore,
-    cardPlacement: 'all',
-    camera: 'off',
-    faces: null,
-    alert: false,
-  };
+  readonly state: OnlookerState;
 
   private rules = initialOnlookerState();
   private detector: BrowserWindow | null = null;
   private readonly privacy: PrivacyScreen;
+  private previewTimer: NodeJS.Timeout | null = null;
 
-  /** Called whenever `state` changes, so the UI can update. */
+  /** `onChange` is called whenever `state` changes, so the UI can update. Call setEnabled to start. */
   constructor(
     platform: Platform,
+    start: OnlookerStart,
     private readonly onChange: () => void,
   ) {
+    this.state = {
+      enabled: false,
+      restore: start.restore,
+      cardPlacement: start.cardPlacement,
+      camera: 'off',
+      faces: null,
+      alert: false,
+    };
     this.privacy = new PrivacyScreen(platform);
     this.allowCameraForDetectorOnly();
 
@@ -46,7 +55,8 @@ export class OnlookerGuard {
     });
     ipcMain.on(IpcChannel.cardDismiss, (event) => {
       if (!this.privacy.isCard(event.sender)) return;
-      this.apply(dismiss(this.rules));
+      if (this.previewTimer) this.endPreview();
+      else this.apply(dismiss(this.rules));
     });
 
     // Screens added or removed while hidden: cover the new layout.
@@ -74,8 +84,22 @@ export class OnlookerGuard {
     if (this.state.alert) this.privacy.show(placement, this.state.restore);
   }
 
+  /** Shows the cover and card for a few seconds, so the user can see what happens. */
+  preview(): void {
+    if (this.state.alert) return; // the real thing is already showing
+    if (this.previewTimer) clearTimeout(this.previewTimer);
+    this.privacy.show(this.state.cardPlacement, this.state.restore, true);
+    this.previewTimer = setTimeout(() => this.endPreview(), PREVIEW_MS);
+  }
+
   dispose(): void {
     this.stopDetector();
+  }
+
+  private endPreview(): void {
+    if (this.previewTimer) clearTimeout(this.previewTimer);
+    this.previewTimer = null;
+    if (!this.state.alert) this.privacy.hide();
   }
 
   private onFaces(count: number): void {
@@ -91,6 +115,8 @@ export class OnlookerGuard {
     this.rules = result.state;
     if (result.event === 'alert') {
       log.info('onlooker: second face seen, hiding screens');
+      if (this.previewTimer) clearTimeout(this.previewTimer);
+      this.previewTimer = null;
       this.state.alert = true;
       this.privacy.show(this.state.cardPlacement, this.state.restore);
     } else if (result.event === 'clear') {

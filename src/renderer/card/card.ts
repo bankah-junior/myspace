@@ -7,12 +7,15 @@ declare global {
   }
 }
 
-const restore = new URLSearchParams(location.search).get('restore');
+const params = new URLSearchParams(location.search);
+const restore = params.get('restore');
+const preview = params.get('preview') === '1';
 
 const detail = document.getElementById('detail');
 if (detail) {
-  detail.textContent =
-    restore === 'manual'
+  detail.textContent = preview
+    ? 'This is a preview of what happens when someone else appears. It closes in a few seconds.'
+    : restore === 'manual'
       ? 'Your screens are hidden until you choose to show them.'
       : "Your screens are hidden. They'll come back when you're alone again.";
 }

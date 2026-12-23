@@ -18,10 +18,11 @@ Milestones in order. Each ends with something that runs. Platform order: Windows
 
 ## M2 — Settings and storage
 
-- Settings file with schema validation and migrations
-- Save choices that reset on restart today: blur/dim mode, exempt screens, onlooker guard on/off, restore mode, card placement
-- Main window: settings screen (blur mode, strength, tint, displays)
-- Start with Windows (optional)
+- [x] Settings file with validation: each bad field falls back to its default, a damaged file is kept aside (`src/core/settings.ts`, `src/main/settingsStore.ts`)
+- [x] Saved: focus blur on/off, blur/dim, exempt screens, onlooker guard on/off, restore mode, card placement, theme
+- [x] Redesigned main window: sidebar, Overview, Focus blur, Onlooker guard, Settings, and Upcoming pages with previews
+- [ ] Blur strength and tint
+- [ ] Start with Windows (optional)
 
 ## M3 — Time tracking
 

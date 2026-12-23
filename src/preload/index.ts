@@ -3,11 +3,13 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
 import {
   IpcChannel,
+  type AppInfo,
   type FocusChange,
   type FocusState,
   type MySpaceApi,
   type OnlookerChange,
   type OnlookerState,
+  type Theme,
 } from '../shared/ipc';
 
 function subscribe<T>(channel: string, listener: (value: T) => void): () => void {
@@ -23,6 +25,10 @@ const api: MySpaceApi = {
   getOnlookerState: () => ipcRenderer.invoke(IpcChannel.getOnlookerState) as Promise<OnlookerState>,
   setOnlooker: (change: OnlookerChange) => ipcRenderer.invoke(IpcChannel.setOnlooker, change) as Promise<OnlookerState>,
   onOnlookerChanged: (listener) => subscribe(IpcChannel.onlookerChanged, listener),
+  previewPrivacyScreen: () => ipcRenderer.invoke(IpcChannel.previewPrivacy) as Promise<void>,
+  getAppInfo: () => ipcRenderer.invoke(IpcChannel.getAppInfo) as Promise<AppInfo>,
+  setTheme: (theme: Theme) => ipcRenderer.invoke(IpcChannel.setTheme, theme) as Promise<AppInfo>,
+  revealSettingsFile: () => ipcRenderer.invoke(IpcChannel.revealSettings) as Promise<void>,
 };
 
 contextBridge.exposeInMainWorld('api', api);

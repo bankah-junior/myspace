@@ -13,6 +13,8 @@ export interface DisplayInfo {
   /** Physical resolution. */
   width: number;
   height: number;
+  /** Position and size on the desktop, in Windows' scaled units, for drawing the screen layout. */
+  bounds: { x: number; y: number; width: number; height: number };
   primary: boolean;
   /** True when the user chose to keep this screen sharp. */
   exempt: boolean;
@@ -59,7 +61,21 @@ export interface OnlookerChange {
   cardPlacement?: CardPlacement;
 }
 
+export type Theme = 'system' | 'light' | 'dark';
+
+export interface AppInfo {
+  version: string;
+  platform: string;
+  theme: Theme;
+  /** Where settings are saved. */
+  settingsFile: string;
+}
+
 export const IpcChannel = {
+  getAppInfo: 'app:info',
+  setTheme: 'app:theme',
+  revealSettings: 'app:reveal-settings',
+  previewPrivacy: 'onlooker:preview',
   getFocusState: 'focus:get',
   setFocus: 'focus:set',
   focusChanged: 'focus:changed',
@@ -80,6 +96,12 @@ export interface MySpaceApi {
   getOnlookerState(): Promise<OnlookerState>;
   setOnlooker(change: OnlookerChange): Promise<OnlookerState>;
   onOnlookerChanged(listener: (state: OnlookerState) => void): () => void;
+  /** Shows the privacy cover and card for a few seconds, without a second face. */
+  previewPrivacyScreen(): Promise<void>;
+  getAppInfo(): Promise<AppInfo>;
+  setTheme(theme: Theme): Promise<AppInfo>;
+  /** Opens File Explorer at the settings file. */
+  revealSettingsFile(): Promise<void>;
 }
 
 /** Exposed to the hidden camera window as `window.detector`. It can only report. */

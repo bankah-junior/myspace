@@ -63,11 +63,11 @@ docs/          This documentation.
 
 ## Data
 
-| Data                       | Where                             | Format                             |
-| -------------------------- | --------------------------------- | ---------------------------------- |
-| Settings, lists, schedules | `%APPDATA%/MySpace/settings.json` | JSON, versioned, validated on load |
-| Activity (time tracking)   | `%APPDATA%/MySpace/activity.db`   | SQLite (choice of library pending) |
-| Logs                       | `%APPDATA%/MySpace/logs/`         | text, rotated                      |
+| Data                       | Where                             | Format                                                                                                                                                                                                           |
+| -------------------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Settings, lists, schedules | `%APPDATA%/MySpace/settings.json` | JSON, versioned (`version: 1`), validated field by field on load; written atomically (temp file, then rename), about 300 ms after a change and on quit; a damaged file is kept as `settings.damaged-<time>.json` |
+| Activity (time tracking)   | `%APPDATA%/MySpace/activity.db`   | SQLite (choice of library pending)                                                                                                                                                                               |
+| Logs                       | `%APPDATA%/MySpace/logs/`         | text, rotated                                                                                                                                                                                                    |
 
 No network access is needed by any feature ([ADR-004](adr/ADR-004-local-only-no-backend.md)).
 

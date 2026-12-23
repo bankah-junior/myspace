@@ -1,41 +1,26 @@
-import { BrowserWindow, ipcMain, screen } from 'electron';
-import { withExemption, type DisplayKey } from '../core/displays';
+import { app, BrowserWindow, ipcMain, nativeTheme, screen, shell } from 'electron';
+import { withExemption } from '../core/displays';
 import {
   IpcChannel,
+  type AppInfo,
   type CardPlacement,
   type FocusChange,
   type FocusState,
   type OnlookerChange,
   type OverlayMode,
   type RestoreMode,
+  type Theme,
 } from '../shared/ipc';
 import type { Platform } from '../platform';
 import { describeDisplays, displayKey } from './displays';
 import type { OnlookerGuard } from './onlooker';
 import type { FocusOverlay } from './overlay';
+import type { SettingsStore } from './settingsStore';
 
 const MODES: readonly OverlayMode[] = ['blur', 'dim'];
 const RESTORES: readonly RestoreMode[] = ['auto', 'manual'];
 const PLACEMENTS: readonly CardPlacement[] = ['all', 'main'];
-
-function parseOnlookerChange(value: unknown): OnlookerChange {
-  if (typeof value !== 'object' || value === null) throw new Error('invalid onlooker change');
-  const v = value as Record<string, unknown>;
-  const change: OnlookerChange = {};
-  if (v.enabled !== undefined) {
-    if (typeof v.enabled !== 'boolean') throw new Error('enabled must be a boolean');
-    change.enabled = v.enabled;
-  }
-  if (v.restore !== undefined) {
-    if (!RESTORES.includes(v.restore as RestoreMode)) throw new Error('unknown restore mode');
-    change.restore = v.restore as RestoreMode;
-  }
-  if (v.cardPlacement !== undefined) {
-    if (!PLACEMENTS.includes(v.cardPlacement as CardPlacement)) throw new Error('unknown card placement');
-    change.cardPlacement = v.cardPlacement as CardPlacement;
-  }
-  return change;
-}
+const THEMES: readonly Theme[] = ['system', 'light', 'dark'];
 
 export function broadcast(channel: string, value: unknown): void {
   for (const w of BrowserWindow.getAllWindows()) {
@@ -43,22 +28,15 @@ export function broadcast(channel: string, value: unknown): void {
   }
 }
 
-export function registerOnlookerIpc(guard: OnlookerGuard): void {
-  ipcMain.handle(IpcChannel.getOnlookerState, () => guard.state);
-  ipcMain.handle(IpcChannel.setOnlooker, (_event, raw: unknown) => {
-    const change = parseOnlookerChange(raw);
-    if (change.restore) guard.setRestore(change.restore);
-    if (change.cardPlacement) guard.setCardPlacement(change.cardPlacement);
-    if (change.enabled !== undefined) guard.setEnabled(change.enabled);
-    broadcast(IpcChannel.onlookerChanged, guard.state);
-    return guard.state;
-  });
+// Never trust what the renderer sends: check its shape before using it.
+
+function asObject(value: unknown, what: string): Record<string, unknown> {
+  if (typeof value !== 'object' || value === null) throw new Error(`invalid ${what}`);
+  return value as Record<string, unknown>;
 }
 
-/** Never trust what the renderer sends: check its shape before using it. */
-function parseChange(value: unknown): FocusChange {
-  if (typeof value !== 'object' || value === null) throw new Error('invalid focus change');
-  const v = value as Record<string, unknown>;
+function parseFocusChange(value: unknown): FocusChange {
+  const v = asObject(value, 'focus change');
   const change: FocusChange = {};
   if (v.enabled !== undefined) {
     if (typeof v.enabled !== 'boolean') throw new Error('enabled must be a boolean');
@@ -78,11 +56,33 @@ function parseChange(value: unknown): FocusChange {
   return change;
 }
 
-export function registerIpc(platform: Platform, overlay: FocusOverlay): void {
-  let enabled = false;
-  let mode: OverlayMode = platform.supportsBlur ? 'blur' : 'dim';
-  // Opt-in: no screen is exempt until the user chooses one. Not saved yet (settings arrive in M2).
-  let exempt: DisplayKey[] = [];
+function parseOnlookerChange(value: unknown): OnlookerChange {
+  const v = asObject(value, 'onlooker change');
+  const change: OnlookerChange = {};
+  if (v.enabled !== undefined) {
+    if (typeof v.enabled !== 'boolean') throw new Error('enabled must be a boolean');
+    change.enabled = v.enabled;
+  }
+  if (v.restore !== undefined) {
+    if (!RESTORES.includes(v.restore as RestoreMode)) throw new Error('unknown restore mode');
+    change.restore = v.restore as RestoreMode;
+  }
+  if (v.cardPlacement !== undefined) {
+    if (!PLACEMENTS.includes(v.cardPlacement as CardPlacement)) throw new Error('unknown card placement');
+    change.cardPlacement = v.cardPlacement as CardPlacement;
+  }
+  return change;
+}
+
+/** Focus blur: starts from the saved settings and saves every change. */
+export function registerFocusIpc(platform: Platform, overlay: FocusOverlay, store: SettingsStore): void {
+  const saved = store.settings.focus;
+  let enabled = saved.enabled;
+  let mode: OverlayMode = saved.mode === 'blur' && !platform.supportsBlur ? 'dim' : saved.mode;
+  let exempt = [...saved.exemptDisplays];
+
+  overlay.setExempt(exempt);
+  if (enabled) mode = overlay.start(mode);
 
   const state = (): FocusState => ({
     enabled,
@@ -102,7 +102,7 @@ export function registerIpc(platform: Platform, overlay: FocusOverlay): void {
   ipcMain.handle(IpcChannel.getFocusState, () => state());
 
   ipcMain.handle(IpcChannel.setFocus, (_event, raw: unknown) => {
-    const change = parseChange(raw);
+    const change = parseFocusChange(raw);
 
     if (change.display) {
       const display = screen.getAllDisplays().find((d) => d.id === change.display?.id);
@@ -121,7 +121,64 @@ export function registerIpc(platform: Platform, overlay: FocusOverlay): void {
       mode = overlay.start(mode);
     }
 
+    store.update((s) => {
+      s.focus = { enabled, mode, exemptDisplays: exempt };
+    });
     notify();
     return state();
+  });
+}
+
+/** Onlooker guard: the guard is created from saved settings; this saves every change. */
+export function registerOnlookerIpc(guard: OnlookerGuard, store: SettingsStore): void {
+  ipcMain.handle(IpcChannel.getOnlookerState, () => guard.state);
+
+  ipcMain.handle(IpcChannel.setOnlooker, (_event, raw: unknown) => {
+    const change = parseOnlookerChange(raw);
+    if (change.restore) guard.setRestore(change.restore);
+    if (change.cardPlacement) guard.setCardPlacement(change.cardPlacement);
+    if (change.enabled !== undefined) guard.setEnabled(change.enabled);
+    store.update((s) => {
+      s.onlooker = {
+        enabled: guard.state.enabled,
+        restore: guard.state.restore,
+        cardPlacement: guard.state.cardPlacement,
+      };
+    });
+    broadcast(IpcChannel.onlookerChanged, guard.state);
+    return guard.state;
+  });
+
+  ipcMain.handle(IpcChannel.previewPrivacy, () => guard.preview());
+}
+
+/** App-wide: version, theme, where settings live. `onTheme` lets windows restyle their title bar. */
+export function registerAppIpc(store: SettingsStore, platform: Platform, onTheme: () => void): void {
+  nativeTheme.themeSource = store.settings.appearance.theme;
+
+  const info = (): AppInfo => ({
+    version: app.getVersion(),
+    platform: platform.name,
+    theme: store.settings.appearance.theme,
+    settingsFile: store.file,
+  });
+
+  ipcMain.handle(IpcChannel.getAppInfo, () => info());
+
+  ipcMain.handle(IpcChannel.setTheme, (_event, theme: unknown) => {
+    if (!THEMES.includes(theme as Theme)) throw new Error('unknown theme');
+    store.update((s) => {
+      s.appearance.theme = theme as Theme;
+    });
+    nativeTheme.themeSource = theme as Theme;
+    onTheme();
+    return info();
+  });
+
+  ipcMain.handle(IpcChannel.revealSettings, () => {
+    // Save first, so a brand-new install has a file to show.
+    store.update(() => {});
+    store.flush();
+    shell.showItemInFolder(store.file);
   });
 }

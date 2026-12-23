@@ -38,6 +38,22 @@ npm install
 - **Branches:** `main` always builds; work on `feature/<name>` branches.
 - **Docs:** a decision that is hard to undo gets an ADR before the code.
 
+## Development switches
+
+Environment variables read only when the app isn't packaged:
+
+| Variable                     | Effect                                                                                            |
+| ---------------------------- | ------------------------------------------------------------------------------------------------- |
+| `MYSPACE_USER_DATA=<folder>` | Keeps settings and caches in that folder instead of `%APPDATA%\MySpace`, to test a fresh install. |
+| `MYSPACE_SHOTS=<folder>`     | Opens every page in light and dark, saves a PNG of each, then quits (`src/main/devShots.ts`).     |
+| `MYSPACE_ONLOOKER=1`         | Turns the onlooker guard on at start, without clicking.                                           |
+
+For example, to check the UI against a throwaway settings folder:
+
+```powershell
+$env:MYSPACE_USER_DATA = "$env:TEMP\myspace-test"; $env:MYSPACE_SHOTS = "$env:TEMP\myspace-shots"; npm start
+```
+
 ## Spikes
 
 Spikes in `spikes/` are standalone (own `package.json`). Run them from their folder; see each `RESULT.md`.

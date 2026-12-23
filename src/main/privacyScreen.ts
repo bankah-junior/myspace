@@ -24,7 +24,7 @@ export class PrivacyScreen {
     return this.covers.length > 0;
   }
 
-  show(placement: CardPlacement, restore: RestoreMode): void {
+  show(placement: CardPlacement, restore: RestoreMode, preview = false): void {
     this.hide();
     const primaryId = screen.getPrimaryDisplay().id;
 
@@ -34,7 +34,7 @@ export class PrivacyScreen {
     // Cards after covers, so that among topmost windows they sit above them.
     for (const display of screen.getAllDisplays()) {
       if (placement === 'main' && display.id !== primaryId) continue;
-      this.cards.push(this.makeCard(display.workArea, restore));
+      this.cards.push(this.makeCard(display.workArea, restore, preview));
     }
     log.info(`privacy screen on: ${this.covers.length} screen(s), ${this.cards.length} card(s)`);
   }
@@ -71,7 +71,7 @@ export class PrivacyScreen {
     return cover;
   }
 
-  private makeCard(area: Electron.Rectangle, restore: RestoreMode): BrowserWindow {
+  private makeCard(area: Electron.Rectangle, restore: RestoreMode, preview: boolean): BrowserWindow {
     const card = new BrowserWindow({
       width: CARD_WIDTH,
       height: CARD_HEIGHT,
@@ -90,7 +90,7 @@ export class PrivacyScreen {
       webPreferences: { preload: preloadPath('card'), sandbox: true, contextIsolation: true },
     });
     card.setAlwaysOnTop(true, 'screen-saver');
-    void card.loadURL(pageUrl('card.html', { restore }));
+    void card.loadURL(pageUrl('card.html', preview ? { restore, preview: '1' } : { restore }));
     card.once('ready-to-show', () => {
       card.show();
       card.moveTop();

@@ -1,27 +1,41 @@
-import { app, BrowserWindow, shell } from 'electron';
+import { app, BrowserWindow, nativeTheme, shell } from 'electron';
 import { loadPlatform } from '../platform';
 import { IpcChannel } from '../shared/ipc';
-import { broadcast, registerIpc, registerOnlookerIpc } from './ipc';
+import { broadcast, registerAppIpc, registerFocusIpc, registerOnlookerIpc } from './ipc';
 import { log } from './log';
 import { OnlookerGuard } from './onlooker';
 import { FocusOverlay } from './overlay';
 import { pageUrl, preloadPath, registerAppScheme, serveAppScheme } from './pages';
+import { SettingsStore } from './settingsStore';
 
 let overlay: FocusOverlay | undefined;
 let guard: OnlookerGuard | undefined;
+let store: SettingsStore | undefined;
 let mainWindow: BrowserWindow | null = null;
+
+// Development only: keep settings and caches in another folder, for testing a fresh install.
+const devDataDir = process.env['MYSPACE_USER_DATA'];
+if (!app.isPackaged && devDataDir) app.setPath('userData', devDataDir);
 
 registerAppScheme();
 
+/** Window controls drawn by Windows over our own title bar, coloured to match it. */
+function titleBarOverlay(): Electron.TitleBarOverlay {
+  const dark = nativeTheme.shouldUseDarkColors;
+  return { color: dark ? '#16181d' : '#f4f5f8', symbolColor: dark ? '#e8eaed' : '#1c1f24', height: 44 };
+}
+
 function createMainWindow(): BrowserWindow {
   const window = new BrowserWindow({
-    width: 1000,
+    width: 1120,
     height: 760,
-    minWidth: 720,
-    minHeight: 480,
+    minWidth: 860,
+    minHeight: 560,
     show: false,
     title: 'MySpace',
-    autoHideMenuBar: true,
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#16181d' : '#f4f5f8',
+    titleBarStyle: 'hidden',
+    titleBarOverlay: titleBarOverlay(),
     webPreferences: {
       preload: preloadPath('index'),
       contextIsolation: true,
@@ -48,6 +62,13 @@ function createMainWindow(): BrowserWindow {
   return window;
 }
 
+function restyleTitleBar(): void {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.setTitleBarOverlay(titleBarOverlay());
+    mainWindow.setBackgroundColor(nativeTheme.shouldUseDarkColors ? '#16181d' : '#f4f5f8');
+  }
+}
+
 // One instance only: a second launch focuses the existing window.
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -63,18 +84,31 @@ if (!app.requestSingleInstanceLock()) {
     const platform = await loadPlatform();
     log.info(`MySpace ${app.getVersion()} on ${platform.name}, Electron ${process.versions.electron}`);
 
-    overlay = new FocusOverlay(platform);
-    registerIpc(platform, overlay);
+    store = new SettingsStore();
+    const saved = store.settings;
 
-    guard = new OnlookerGuard(platform, () => {
+    registerAppIpc(store, platform, restyleTitleBar);
+    nativeTheme.on('updated', restyleTitleBar);
+
+    overlay = new FocusOverlay(platform);
+    registerFocusIpc(platform, overlay, store);
+
+    guard = new OnlookerGuard(platform, saved.onlooker, () => {
       if (guard) broadcast(IpcChannel.onlookerChanged, guard.state);
     });
-    registerOnlookerIpc(guard);
+    registerOnlookerIpc(guard, store);
 
     mainWindow = createMainWindow();
 
-    // Development only: MYSPACE_ONLOOKER=1 turns the guard on at start, for testing without clicking.
-    if (!app.isPackaged && process.env['MYSPACE_ONLOOKER'] === '1') guard.setEnabled(true);
+    const shots = process.env['MYSPACE_SHOTS'];
+    if (!app.isPackaged && shots) {
+      const { captureShotsWhenReady } = await import('./devShots');
+      captureShotsWhenReady(mainWindow, shots);
+    }
+
+    // Saved as on, or (development only) MYSPACE_ONLOOKER=1 for testing without clicking.
+    const devOnlooker = !app.isPackaged && process.env['MYSPACE_ONLOOKER'] === '1';
+    if (saved.onlooker.enabled || devOnlooker) guard.setEnabled(true);
 
     app.on('activate', () => {
       if (!mainWindow) mainWindow = createMainWindow();
@@ -83,6 +117,7 @@ if (!app.requestSingleInstanceLock()) {
 
   app.on('window-all-closed', () => app.quit());
   app.on('before-quit', () => {
+    store?.flush();
     overlay?.stop();
     guard?.dispose();
   });
