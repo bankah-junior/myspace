@@ -1,7 +1,9 @@
 // The focus overlay: one click-through, never-activated window per display, kept directly
 // below the front window so everything behind it is blurred or dimmed.
 import { BrowserWindow, screen } from 'electron';
+import { isExempt, type DisplayKey } from '../core/displays';
 import { decide } from '../core/windowRules';
+import { displayKey } from './displays';
 import type { OverlayMode } from '../shared/ipc';
 import type { Platform, WindowId } from '../platform';
 import { log } from './log';
@@ -24,11 +26,16 @@ export class FocusOverlay {
   private hidden = false;
   private timers: NodeJS.Timeout[] = [];
   private mode: OverlayMode = 'blur';
+  private running = false;
+  /** Screens the user chose to keep sharp. Empty by default: every screen is blurred. */
+  private exempt: readonly DisplayKey[] = [];
 
   constructor(private readonly platform: Platform) {}
 
-  get running(): boolean {
-    return this.overlays.length > 0;
+  /** Changes which screens stay sharp. Applies at once if the overlay is on. */
+  setExempt(exempt: readonly DisplayKey[]): void {
+    this.exempt = exempt;
+    if (this.running) this.start(this.mode);
   }
 
   /** Starts the overlay. Returns the mode actually used: blur falls back to dim if unavailable. */
@@ -36,8 +43,16 @@ export class FocusOverlay {
     this.stop();
     if (!this.platform.supportsOverlay) return mode;
     this.mode = mode === 'blur' && !this.platform.supportsBlur ? 'dim' : mode;
+    this.running = true;
 
-    for (const display of screen.getAllDisplays()) {
+    // Listen even if every screen is exempt, so a newly connected screen still gets an overlay.
+    screen.on('display-added', this.rebuild);
+    screen.on('display-removed', this.rebuild);
+    screen.on('display-metrics-changed', this.rebuild);
+
+    const displays = screen.getAllDisplays();
+    for (const display of displays) {
+      if (isExempt(displayKey(display), this.exempt)) continue;
       const window = new BrowserWindow({
         ...display.bounds,
         frame: false,
@@ -62,23 +77,25 @@ export class FocusOverlay {
       this.overlays.push({ window, id });
     }
 
-    this.timers.push(setInterval(() => this.follow(), POLL_MS));
-    this.timers.push(setInterval(() => this.place(), SAFETY_REPLACE_MS));
-    screen.on('display-added', this.rebuild);
-    screen.on('display-removed', this.rebuild);
-    screen.on('display-metrics-changed', this.rebuild);
-    log.info(`focus overlay on: ${this.mode}, ${this.overlays.length} display(s)`);
+    const exempted = displays.length - this.overlays.length;
+    log.info(`focus overlay on: ${this.mode}, ${this.overlays.length} screen(s) blurred, ${exempted} exempt`);
+    // Nothing to follow when every screen is exempt.
+    if (this.overlays.length > 0) {
+      this.timers.push(setInterval(() => this.follow(), POLL_MS));
+      this.timers.push(setInterval(() => this.place(), SAFETY_REPLACE_MS));
+    }
     return this.mode;
   }
 
   stop(): void {
+    if (this.running) log.info('focus overlay off');
+    this.running = false;
     for (const t of this.timers) clearInterval(t);
     this.timers = [];
     screen.off('display-added', this.rebuild);
     screen.off('display-removed', this.rebuild);
     screen.off('display-metrics-changed', this.rebuild);
     for (const o of this.overlays) o.window.destroy();
-    if (this.overlays.length) log.info('focus overlay off');
     this.overlays = [];
     this.target = 0;
     this.hidden = false;

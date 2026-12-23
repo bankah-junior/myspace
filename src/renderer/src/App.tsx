@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { FocusState, OverlayMode } from '../../shared/ipc';
+import type { DisplayInfo, FocusChange, FocusState } from '../../shared/ipc';
 
 const UPCOMING = ['App blocking', 'Time tracking', '20-20-20 eye breaks', 'Website blocking'];
 
@@ -12,7 +12,7 @@ export function App(): React.JSX.Element {
     return window.api.onFocusChanged(setFocus);
   }, []);
 
-  const change = (next: { enabled?: boolean; mode?: OverlayMode }): void => {
+  const change = (next: FocusChange): void => {
     setError(null);
     window.api.setFocus(next).then(setFocus, (e: unknown) => setError(String(e)));
   };
@@ -59,6 +59,10 @@ export function App(): React.JSX.Element {
         {focus && !focus.blurAvailable && (
           <p className="muted">Blur isn't available on this system, so it dims instead.</p>
         )}
+
+        {focus && focus.displays.length > 1 && (
+          <Screens displays={focus.displays} onChange={(id, exempt) => change({ display: { id, exempt } })} />
+        )}
         {error && <p className="error">{error}</p>}
       </section>
 
@@ -73,5 +77,38 @@ export function App(): React.JSX.Element {
 
       <footer className="muted">Platform: {focus?.platform ?? '…'}</footer>
     </main>
+  );
+}
+
+interface ScreensProps {
+  displays: DisplayInfo[];
+  onChange: (id: number, exempt: boolean) => void;
+}
+
+/** Every screen is blurred by default; the user can choose to keep some sharp. */
+function Screens({ displays, onChange }: ScreensProps): React.JSX.Element {
+  const allExempt = displays.every((d) => d.exempt);
+  return (
+    <fieldset className="screens">
+      <legend>Screens</legend>
+      <p className="muted">All screens are blurred. Untick a screen to keep it sharp.</p>
+      <ul className="screen-list">
+        {displays.map((d) => (
+          <li key={d.id}>
+            <label className="radio">
+              <input type="checkbox" checked={!d.exempt} onChange={(e) => onChange(d.id, !e.target.checked)} />
+              <span>
+                <strong>{d.name}</strong>
+                {d.label && ` · ${d.label}`} · {d.width}×{d.height}
+                {d.primary && <span className="tag">Main</span>}
+                {d.exempt && <span className="tag">Kept sharp</span>}
+              </span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      {allExempt && <p className="muted">Every screen is kept sharp, so nothing is blurred.</p>}
+      <p className="muted small">For now this resets when MySpace restarts.</p>
+    </fieldset>
   );
 }

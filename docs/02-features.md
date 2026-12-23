@@ -12,6 +12,7 @@ Each feature: what the user gets, how it behaves, and what it needs from the ope
 - Follows the front window as it changes; re-places 40 ms after each change, plus a 1 s safety re-place.
 - Hides when the desktop is in front; keeps the previous target when the taskbar, Start or another shell surface is in front.
 - Modes: **blur** (when available) and **dim** (always available). Falls back to dim automatically.
+- **Screen exemption (opt-in):** every screen is blurred by default; the user can choose screens to keep sharp. An exempt screen gets no overlay at all. A screen is remembered by its id plus its name and physical resolution, so it is still recognised after the id changes (another port, a dock). The list in the UI shows only when more than one screen is connected. Logic: `src/core/displays.ts`.
 
 **Needs from the OS (Windows):** `GetForegroundWindow` or WinEvent hooks, `SetWindowPos` below a foreign window, and on 21H2 the undocumented accent-policy blur ([ADR-003](adr/ADR-003-windows-blur-accent-policy-with-dim-fallback.md)). Proven in [the overlay spike](../spikes/electron-overlay/RESULT.md).
 
