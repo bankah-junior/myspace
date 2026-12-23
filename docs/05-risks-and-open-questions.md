@@ -30,6 +30,8 @@ Can the user turn blocking off mid-session? With a delay, a typed phrase, or not
 
 How to detect calls and screen sharing reliably on Windows (microphone/camera in use, known apps)?
 
+**Partly answered (M4):** a call is "another app is using the microphone or camera", read from the Windows privacy settings (`CapabilityAccessManager\ConsentStore`). Screen sharing without a microphone isn't detected; "In a meeting" pauses breaks by hand for that and for in-person meetings.
+
 ### Q5 — App name
 
 "MySpace" is the working name. A public release needs a name check (trademarks, app stores).

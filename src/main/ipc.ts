@@ -4,6 +4,10 @@ import {
   IpcChannel,
   type AppInfo,
   type CardPlacement,
+  type BreakStyle,
+  type EyeBreakAction,
+  type EyeBreakChange,
+  type EyeBreakState,
   type FocusChange,
   type FollowMode,
   type FocusState,
@@ -23,6 +27,7 @@ import type { FocusOverlay } from './overlay';
 import type { SettingsStore } from './settingsStore';
 import type { ActivityStore } from './activityStore';
 import type { TimeTracker } from './timeTracker';
+import type { EyeBreaks } from './eyeBreaks';
 import { IDLE_MINUTES } from '../core/timeTracking';
 
 const MODES: readonly OverlayMode[] = ['blur', 'dim'];
@@ -266,6 +271,60 @@ export function registerTimeIpc(
   });
 
   return { apply, state: () => tracker.snapshot };
+}
+
+const BREAK_STYLES: readonly BreakStyle[] = ['card', 'screen', 'notification'];
+const EYE_ACTIONS: readonly EyeBreakAction[] = ['now', 'snooze', 'skip', 'meeting', 'resume'];
+/** What the reminder itself may do. */
+const REMINDER_ACTIONS: readonly EyeBreakAction[] = ['snooze', 'skip', 'meeting'];
+
+function parseEyeBreakChange(value: unknown): EyeBreakChange {
+  const v = asObject(value, 'eye break change');
+  const change: EyeBreakChange = {};
+  if (v.enabled !== undefined) {
+    if (typeof v.enabled !== 'boolean') throw new Error('enabled must be a boolean');
+    change.enabled = v.enabled;
+  }
+  if (v.style !== undefined) {
+    if (!BREAK_STYLES.includes(v.style as BreakStyle)) throw new Error('unknown reminder style');
+    change.style = v.style as BreakStyle;
+  }
+  return change;
+}
+
+export interface EyeController extends Controller<EyeBreakChange, EyeBreakState> {
+  act(action: EyeBreakAction): EyeBreakState;
+}
+
+/** Eye breaks: starts from saved settings, saves every change, and takes actions from the page and reminder. */
+export function registerEyesIpc(eyes: EyeBreaks, store: SettingsStore): EyeController {
+  const apply = (change: EyeBreakChange): EyeBreakState => {
+    if (change.style) eyes.setStyle(change.style);
+    if (change.enabled !== undefined) eyes.setEnabled(change.enabled);
+    store.update((s) => {
+      s.eyes = { enabled: eyes.snapshot.enabled, style: eyes.snapshot.style };
+    });
+    broadcast(IpcChannel.eyesChanged, eyes.snapshot);
+    return eyes.snapshot;
+  };
+  const act = (action: EyeBreakAction): EyeBreakState => {
+    eyes.act(action);
+    return eyes.snapshot;
+  };
+
+  ipcMain.handle(IpcChannel.getEyes, () => eyes.snapshot);
+  ipcMain.handle(IpcChannel.setEyes, (_event, raw: unknown) => apply(parseEyeBreakChange(raw)));
+  ipcMain.handle(IpcChannel.eyesAction, (_event, action: unknown) => {
+    if (!EYE_ACTIONS.includes(action as EyeBreakAction)) throw new Error('unknown eye break action');
+    return act(action as EyeBreakAction);
+  });
+  // From the reminder card or full-screen pause: only its own buttons, only from its own windows.
+  ipcMain.on(IpcChannel.breakAction, (event, action: unknown) => {
+    if (!eyes.isReminder(event.sender) || !REMINDER_ACTIONS.includes(action as EyeBreakAction)) return;
+    act(action as EyeBreakAction);
+  });
+
+  return { apply, act, state: () => eyes.snapshot };
 }
 
 /** App-wide: version, theme, where settings live. `onTheme` lets windows restyle their title bar. */

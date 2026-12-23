@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'"
+    />
+    <title>MySpace eye break</title>
+  </head>
+  <body>
+    <main class="break" role="dialog" aria-labelledby="title" aria-describedby="detail">
+      <div class="ring" aria-hidden="true">
+        <svg viewBox="0 0 120 120">
+          <defs>
+            <linearGradient id="ring-gradient" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#5b5bf6" />
+              <stop offset="1" stop-color="#14b8a6" />
+            </linearGradient>
+          </defs>
+          <circle class="ring-track" cx="60" cy="60" r="52" />
+          <circle class="ring-progress" cx="60" cy="60" r="52" />
+        </svg>
+        <span class="ring-label" id="seconds">20</span>
+      </div>
+      <div class="text">
+        <h1 id="title">Look away for 20 seconds</h1>
+        <p id="detail">Find something about 6 metres away and let your eyes relax.</p>
+        <p id="status" class="status" aria-live="polite"></p>
+      </div>
+      <div class="actions">
+        <button id="snooze" type="button">Snooze 5 min</button>
+        <button id="skip" type="button">Skip</button>
+        <button id="meeting" type="button" title="No eye breaks for the next hour">In a meeting</button>
+      </div>
+    </main>
+    <script type="module" src="./break/break.ts"></script>
+  </body>
+</html>

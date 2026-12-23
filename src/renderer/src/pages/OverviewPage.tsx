@@ -2,7 +2,7 @@ import { Dot, Switch } from '../components/controls';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { ScreenMap } from '../components/ScreenMap';
-import { useWeekReport, type useFocus, type useOnlooker, type useTime } from '../hooks';
+import { useWeekReport, type useEyeBreaks, type useFocus, type useOnlooker, type useTime } from '../hooks';
 import { appTotals, formatDuration } from '../timeFormat';
 import type { PageId } from '../nav';
 import { UPCOMING, UPCOMING_ORDER } from './upcoming';
@@ -11,6 +11,7 @@ interface Props {
   focus: ReturnType<typeof useFocus>;
   guard: ReturnType<typeof useOnlooker>;
   time: ReturnType<typeof useTime>;
+  eyes: ReturnType<typeof useEyeBreaks>;
   onNavigate: (page: PageId) => void;
 }
 
@@ -27,11 +28,12 @@ function listOf(items: string[]): string {
   return items.length < 2 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 }
 
-export function OverviewPage({ focus, guard, time, onNavigate }: Props): React.JSX.Element {
+export function OverviewPage({ focus, guard, time, eyes, onNavigate }: Props): React.JSX.Element {
   const now = new Date();
   const f = focus.focus;
   const g = guard.guard;
   const t = time.time;
+  const e = eyes.eyes;
   const { week } = useWeekReport(t);
   const today = week ? appTotals(week.report, [week.today]) : [];
   const todayMs = today.reduce((sum, a) => sum + a.ms, 0);
@@ -40,6 +42,7 @@ export function OverviewPage({ focus, guard, time, onNavigate }: Props): React.J
   const running = [
     f?.enabled && 'focus blur',
     g?.enabled && 'the onlooker guard',
+    e?.enabled && 'eye breaks',
     t?.enabled && 'time tracking',
   ].filter((x): x is string => Boolean(x));
 
@@ -112,43 +115,73 @@ export function OverviewPage({ focus, guard, time, onNavigate }: Props): React.J
         </section>
       </div>
 
-      <section className={`tile tile-wide ${t?.enabled ? 'tile-on tile-live' : ''}`}>
-        <div className="tile-top">
-          <span className="tile-icon">
-            <Icon name="chart" size={20} />
-          </span>
-          <Switch
-            label="Time tracking"
-            checked={t?.enabled ?? false}
-            disabled={!t?.available}
-            onChange={(on) => time.setTime({ enabled: on })}
-          />
-        </div>
-        <div className="tile-wide-body">
-          <div>
-            <h3>Time tracking</h3>
-            <p className="muted status-line">
-              {t?.enabled ? (
-                <>
-                  <Dot tone={t.status === 'counting' ? 'live' : 'off'} />
-                  {t.status === 'counting' ? `Counting time in ${t.current ?? 'this app'}` : 'Paused while you’re away'}
-                </>
-              ) : (
-                'See where your day goes, app by app.'
-              )}
-            </p>
+      <div className="grid-2">
+        <section className={`tile ${e?.enabled ? 'tile-on tile-live' : ''}`}>
+          <div className="tile-top">
+            <span className="tile-icon">
+              <Icon name="eye" size={20} />
+            </span>
+            <Switch
+              label="Eye breaks"
+              checked={e?.enabled ?? false}
+              disabled={!e}
+              onChange={(on) => eyes.setEyes({ enabled: on })}
+            />
           </div>
-          {todayMs > 0 && (
-            <div className="tile-figure">
-              <span className="time-stat-value">{formatDuration(todayMs)}</span>
-              <span className="muted small">today{today[0] ? ` · most in ${today[0].name}` : ''}</span>
-            </div>
-          )}
-        </div>
-        <button type="button" className="link" onClick={() => onNavigate('time')}>
-          Today and this week <Icon name="arrow" size={14} />
-        </button>
-      </section>
+          <h3>Eye breaks</h3>
+          <p className="muted status-line">
+            {e?.enabled ? (
+              <>
+                <Dot tone={e.phase === 'working' ? 'live' : e.phase === 'resting' ? 'on' : 'off'} />
+                {e.phase === 'working'
+                  ? `Next break in ${Math.max(1, Math.ceil(e.untilBreakMs / 60_000))} min · ${e.today.taken} taken today`
+                  : e.phase === 'resting'
+                    ? 'Break time: look away for 20 seconds.'
+                    : e.phase === 'held'
+                      ? 'A break is waiting for you to be free.'
+                      : 'Paused for your meeting.'}
+              </>
+            ) : (
+              'A reminder to rest your eyes every 20 minutes.'
+            )}
+          </p>
+          <button type="button" className="link" onClick={() => onNavigate('eyes')}>
+            Reminder and today <Icon name="arrow" size={14} />
+          </button>
+        </section>
+
+        <section className={`tile ${t?.enabled ? 'tile-on tile-live' : ''}`}>
+          <div className="tile-top">
+            <span className="tile-icon">
+              <Icon name="chart" size={20} />
+            </span>
+            <Switch
+              label="Time tracking"
+              checked={t?.enabled ?? false}
+              disabled={!t?.available}
+              onChange={(on) => time.setTime({ enabled: on })}
+            />
+          </div>
+          <h3>Time tracking</h3>
+          <p className="muted status-line">
+            {t?.enabled ? (
+              <>
+                <Dot tone={t.status === 'counting' ? 'live' : 'off'} />
+                {todayMs > 0
+                  ? `${formatDuration(todayMs)} today${today[0] ? ` · most in ${today[0].name}` : ''}`
+                  : t.status === 'counting'
+                    ? `Counting time in ${t.current ?? 'this app'}`
+                    : 'Paused while you’re away'}
+              </>
+            ) : (
+              'See where your day goes, app by app.'
+            )}
+          </p>
+          <button type="button" className="link" onClick={() => onNavigate('time')}>
+            Today and this week <Icon name="arrow" size={14} />
+          </button>
+        </section>
+      </div>
 
       {f && f.displays.length > 0 && (
         <section className="panel screens-glance">

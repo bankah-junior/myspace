@@ -13,7 +13,7 @@ Milestones in order. Each ends with something that runs. Platform order: Windows
 
 - Move the spike's overlay code into `src/platform/windows/` and `src/main/overlay.ts`
 - Blur/dim modes, fallback to dim, multi-display, desktop and shell handling
-- [x] Tray icon: open, switch focus blur / onlooker guard / time tracking, quit; closing the window keeps MySpace running
+- [x] Tray icon: open, switch focus blur / onlooker guard / eye breaks / time tracking, quit; closing the window keeps MySpace running
 - **Done when:** focus blur runs all day without visible glitches, and idle CPU stays under 1%
 
 ## M2 — Settings and storage
@@ -34,8 +34,11 @@ Milestones in order. Each ends with something that runs. Platform order: Windows
 
 ## M4 — 20-20-20 eye breaks
 
-- Active-time timer, notification and full-screen prompt, snooze/skip
-- Pause for full-screen video, presentations, calls
+- [x] Active-time rules (`core/eyeBreaks.ts`), hands-off countdown, idle and lock count as a break
+- [x] Reminder: corner card (default), full-screen pause, notification; snooze, skip, "In a meeting" (1 hour)
+- [x] Waits during calls (microphone or camera in use) and full-screen apps
+- [x] Page, Overview tile, title bar pill, tray actions; today's history in `activity.db`
+- **Done when:** a working day with breaks feels right, and no reminder interrupts a call (not yet checked)
 
 ## M5 — App control
 

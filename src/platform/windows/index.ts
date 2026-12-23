@@ -48,6 +48,71 @@ function versionString(block: Buffer, subBlock: string): string | null {
 
 const MAX_NAME_LENGTH = 60;
 
+// Windows records which apps use the microphone and camera under ConsentStore: an app is using one
+// right now when its LastUsedTimeStart is set and LastUsedTimeStop is 0. This is what drives the
+// taskbar's "in use" icon. Desktop apps sit under NonPackaged, with \ in their path written as #.
+const CONSENT_STORE = 'Software\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore';
+
+function openKey(parent: number, path: string): number | null {
+  const out = [0];
+  return w.RegOpenKeyExW(parent, path, 0, w.KEY_READ, out) === w.ERROR_SUCCESS && out[0] ? out[0] : null;
+}
+
+function subKeys(key: number): string[] {
+  const names: string[] = [];
+  const buf = Buffer.alloc(1024);
+  for (let i = 0; i < 2000; i++) {
+    const length = [512];
+    if (w.RegEnumKeyExW(key, i, buf, length, null, null, null, null) !== w.ERROR_SUCCESS) break;
+    names.push(buf.toString('utf16le', 0, (length[0] ?? 0) * 2));
+  }
+  return names;
+}
+
+function qword(key: number, name: string): bigint {
+  const data = Buffer.alloc(8);
+  const size = [8];
+  const type = [0];
+  if (w.RegQueryValueExW(key, name, null, type, data, size) !== w.ERROR_SUCCESS || size[0] !== 8) return 0n;
+  return data.readBigUInt64LE(0);
+}
+
+function inUse(parent: number, name: string): boolean {
+  const key = openKey(parent, name);
+  if (!key) return false;
+  try {
+    return qword(key, 'LastUsedTimeStart') > 0n && qword(key, 'LastUsedTimeStop') === 0n;
+  } finally {
+    w.RegCloseKey(key);
+  }
+}
+
+/** Whether any app but the excluded ones is using `capability` ("microphone" or "webcam") now. */
+function capabilityInUse(capability: string, exclude: ReadonlySet<string>): boolean {
+  const root = openKey(w.HKEY_CURRENT_USER, `${CONSENT_STORE}\\${capability}`);
+  if (!root) return false;
+  try {
+    for (const name of subKeys(root)) {
+      if (name === 'NonPackaged') {
+        const desktop = openKey(root, name);
+        if (!desktop) continue;
+        try {
+          for (const app of subKeys(desktop)) {
+            if (!exclude.has(app.toLowerCase()) && inUse(desktop, app)) return true;
+          }
+        } finally {
+          w.RegCloseKey(desktop);
+        }
+      } else if (inUse(root, name)) {
+        return true;
+      }
+    }
+    return false;
+  } finally {
+    w.RegCloseKey(root);
+  }
+}
+
 export const windowsPlatform: Platform = {
   name: 'windows',
   supportsOverlay: true,
@@ -131,6 +196,12 @@ export const windowsPlatform: Platform = {
     if (w.SHQueryUserNotificationState(state) !== 0) return false;
     const s = state[0];
     return s === w.QUNS_BUSY || s === w.QUNS_RUNNING_D3D_FULL_SCREEN || s === w.QUNS_PRESENTATION_MODE;
+  },
+
+  callActive(): boolean {
+    // MySpace's own camera use (the onlooker guard) is not a call.
+    const self = new Set([process.execPath.replace(/\\/g, '#').toLowerCase()]);
+    return capabilityInUse('microphone', self) || capabilityInUse('webcam', self);
   },
 
   placeBelow(overlay: WindowId, target: WindowId): boolean {

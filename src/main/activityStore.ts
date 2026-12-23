@@ -1,5 +1,5 @@
-// Where time tracking keeps its sessions: activity.db (SQLite, built into Electron's Node) in the
-// app-data folder. Only program paths, their display names and times are stored.
+// activity.db (SQLite, built into Electron's Node) in the app-data folder: time tracking sessions and
+// eye break history. Only program paths, their display names, times and break outcomes are stored.
 import { app } from 'electron';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -8,7 +8,10 @@ import type { Session } from '../core/timeTracking';
 import type { TimeReport } from '../shared/ipc';
 import { log } from './log';
 
-const SCHEMA_VERSION = 1;
+// 1: apps, sessions. 2: breaks (eye breaks taken, skipped, snoozed).
+const SCHEMA_VERSION = 2;
+
+export type BreakOutcome = 'taken' | 'skipped' | 'snoozed';
 
 export class ActivityStore {
   readonly file: string;
@@ -40,6 +43,13 @@ export class ActivityStore {
         end_ms INTEGER NOT NULL
       );
       CREATE INDEX IF NOT EXISTS sessions_by_day ON sessions(day);
+      CREATE TABLE IF NOT EXISTS breaks (
+        id INTEGER PRIMARY KEY,
+        day TEXT NOT NULL,
+        at_ms INTEGER NOT NULL,
+        outcome TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS breaks_by_day ON breaks(day);
     `);
     const version = (this.db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version;
     if (version > SCHEMA_VERSION) log.warn(`activity.db is from a newer MySpace (schema ${version})`);
@@ -99,12 +109,26 @@ export class ActivityStore {
     return { from, to, days: [...days.values()], apps: apps.map(({ id, name }) => ({ id, name })) };
   }
 
+  recordBreak(day: string, at: number, outcome: BreakOutcome): void {
+    this.db.prepare('INSERT INTO breaks (day, at_ms, outcome) VALUES (?, ?, ?)').run(day, at, outcome);
+  }
+
+  /** How many breaks were taken, skipped and snoozed on `day`. */
+  breaksOn(day: string): Record<BreakOutcome, number> {
+    const rows = this.db
+      .prepare('SELECT outcome, COUNT(*) AS n FROM breaks WHERE day = ? GROUP BY outcome')
+      .all(day) as { outcome: BreakOutcome; n: number }[];
+    const counts: Record<BreakOutcome, number> = { taken: 0, skipped: 0, snoozed: 0 };
+    for (const r of rows) if (r.outcome in counts) counts[r.outcome] = r.n;
+    return counts;
+  }
+
   pathOf(id: number): string | null {
     const row = this.db.prepare('SELECT path FROM apps WHERE id = ?').get(id) as { path: string } | undefined;
     return row?.path ?? null;
   }
 
-  /** Deletes every session and app. Cannot be undone. */
+  /** Deletes every time tracking session and app (not eye breaks). Cannot be undone. */
   clear(): void {
     this.db.exec('DELETE FROM sessions; DELETE FROM apps;');
     this.appIds.clear();

@@ -5,7 +5,15 @@
 // missing or wrong falls back to its default, the rest are kept, and every problem is reported.
 import type { DisplayKey } from './displays';
 import { DEFAULT_IDLE_MINUTES, IDLE_MINUTES } from './timeTracking';
-import type { CardPlacement, FollowMode, IdleMinutes, OverlayMode, RestoreMode, Theme } from '../shared/ipc';
+import type {
+  BreakStyle,
+  CardPlacement,
+  FollowMode,
+  IdleMinutes,
+  OverlayMode,
+  RestoreMode,
+  Theme,
+} from '../shared/ipc';
 
 export const SETTINGS_VERSION = 1;
 
@@ -27,6 +35,10 @@ export interface Settings {
     enabled: boolean;
     idleMinutes: IdleMinutes;
   };
+  eyes: {
+    enabled: boolean;
+    style: BreakStyle;
+  };
   appearance: {
     theme: Theme;
   };
@@ -42,6 +54,7 @@ export function defaultSettings(): Settings {
     focus: { enabled: false, mode: 'blur', follow: 'click', exemptDisplays: [] },
     onlooker: { enabled: false, restore: 'auto', cardPlacement: 'all' },
     tracking: { enabled: false, idleMinutes: DEFAULT_IDLE_MINUTES },
+    eyes: { enabled: false, style: 'card' },
     appearance: { theme: 'system' },
     general: { trayNoteShown: false },
   };
@@ -124,6 +137,7 @@ export function parseSettings(raw: unknown): ParseResult {
   const focus = r.section(raw, 'focus');
   const onlooker = r.section(raw, 'onlooker');
   const tracking = r.section(raw, 'tracking');
+  const eyes = r.section(raw, 'eyes');
   const appearance = r.section(raw, 'appearance');
   const general = r.section(raw, 'general');
 
@@ -148,6 +162,10 @@ export function parseSettings(raw: unknown): ParseResult {
     tracking: {
       enabled: r.bool(tracking.enabled, d.tracking.enabled, 'tracking.enabled'),
       idleMinutes: r.oneOf(tracking.idleMinutes, IDLE_MINUTES, d.tracking.idleMinutes, 'tracking.idleMinutes'),
+    },
+    eyes: {
+      enabled: r.bool(eyes.enabled, d.eyes.enabled, 'eyes.enabled'),
+      style: r.oneOf(eyes.style, ['card', 'screen', 'notification'] as const, d.eyes.style, 'eyes.style'),
     },
     appearance: {
       theme: r.oneOf(appearance.theme, ['system', 'light', 'dark'] as const, d.appearance.theme, 'appearance.theme'),

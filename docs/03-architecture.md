@@ -9,7 +9,7 @@ Electron + TypeScript + React, built with electron-vite ([ADR-001](adr/ADR-001-e
 ```
 ┌─────────────────────────── main process (Node) ───────────────────────────┐
 │  app lifecycle · tray · windows · IPC handlers                            │
-│  core/      pure logic: focus sessions, rules, break timer, time totals   │
+│  core/      pure logic: focus sessions, rules, eye breaks, time totals   │
 │  platform/  OS adapters behind one interface (windows/, linux/, macos/)   │
 │  storage    settings (JSON) · activity (SQLite)                           │
 └──────────────┬──────────────────────────────────────────┬─────────────────┘
@@ -66,7 +66,7 @@ docs/          This documentation.
 | Data                       | Where                             | Format                                                                                                                                                                                                           |
 | -------------------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Settings, lists, schedules | `%APPDATA%/MySpace/settings.json` | JSON, versioned (`version: 1`), validated field by field on load; written atomically (temp file, then rename), about 300 ms after a change and on quit; a damaged file is kept as `settings.damaged-<time>.json` |
-| Activity (time tracking)   | `%APPDATA%/MySpace/activity.db`   | SQLite via `node:sqlite`: `apps` (program path, name) and `sessions` (app, day, start, end); `PRAGMA user_version` holds the schema version                                                                      |
+| Activity (time, breaks)    | `%APPDATA%/MySpace/activity.db`   | SQLite via `node:sqlite`: `apps` (program path, name), `sessions` (app, day, start, end) and `breaks` (day, time, taken / skipped / snoozed); `PRAGMA user_version` holds the schema version                     |
 | Logs                       | `%APPDATA%/MySpace/logs/`         | text, rotated                                                                                                                                                                                                    |
 
 No network access is needed by any feature ([ADR-004](adr/ADR-004-local-only-no-backend.md)).

@@ -2,6 +2,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import type {
   AppInfo,
+  EyeBreakAction,
+  EyeBreakChange,
+  EyeBreakState,
   FocusChange,
   FocusState,
   OnlookerChange,
@@ -148,4 +151,31 @@ export function useWeekReport(state: TimeState | null): {
   }, [refresh]);
 
   return { week, refresh, clear };
+}
+
+export function useEyeBreaks(): {
+  eyes: EyeBreakState | null;
+  setEyes: (change: EyeBreakChange) => void;
+  act: (action: EyeBreakAction) => void;
+  error: string | null;
+} {
+  const [eyes, setState] = useState<EyeBreakState | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void window.api.getEyeBreaks().then(setState);
+    return window.api.onEyeBreaksChanged(setState);
+  }, []);
+
+  const setEyes = useCallback((change: EyeBreakChange) => {
+    setError(null);
+    window.api.setEyeBreaks(change).then(setState, (e: unknown) => setError(message(e)));
+  }, []);
+
+  const act = useCallback((action: EyeBreakAction) => {
+    setError(null);
+    window.api.eyeBreakAction(action).then(setState, (e: unknown) => setError(message(e)));
+  }, []);
+
+  return { eyes, setEyes, act, error };
 }

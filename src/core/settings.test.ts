@@ -11,6 +11,7 @@ const full: Settings = {
   },
   onlooker: { enabled: true, restore: 'manual', cardPlacement: 'main' },
   tracking: { enabled: true, idleMinutes: 10 },
+  eyes: { enabled: true, style: 'screen' },
   appearance: { theme: 'dark' },
   general: { trayNoteShown: true },
 };
@@ -33,6 +34,13 @@ describe('parseSettings', () => {
     const r = parseSettings({ tracking: { enabled: true, idleMinutes: 7 } });
     expect(r.settings.tracking).toEqual({ enabled: true, idleMinutes: 5 });
     expect(r.problems).toEqual(['tracking.idleMinutes: 7 is not one of 2, 5, 10, 15']);
+  });
+
+  it('keeps eye breaks off, with the card reminder, by default', () => {
+    expect(defaultSettings().eyes).toEqual({ enabled: false, style: 'card' });
+    const r = parseSettings({ eyes: { enabled: true, style: 'popup' } });
+    expect(r.settings.eyes).toEqual({ enabled: true, style: 'card' });
+    expect(r.problems).toEqual(['eyes.style: "popup" is not one of card, screen, notification']);
   });
 
   it('uses defaults for an empty file', () => {

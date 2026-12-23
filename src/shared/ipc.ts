@@ -72,6 +72,39 @@ export interface TimeReport {
   apps: { id: number; name: string }[];
 }
 
+/** How a due eye break is shown. */
+export type BreakStyle = 'card' | 'screen' | 'notification';
+
+export type EyePhaseName = 'off' | 'working' | 'held' | 'resting' | 'paused';
+
+export interface EyeBreakState {
+  enabled: boolean;
+  style: BreakStyle;
+  phase: EyePhaseName;
+  /** Active time left before the next break (working). */
+  untilBreakMs: number;
+  /** The break's length, and hands-off time still needed (resting). */
+  restMs: number;
+  restLeftMs: number;
+  /** Resting, but the mouse or keyboard is in use, so the countdown is paused. */
+  handsOn: boolean;
+  /** Why a due break is waiting (held). */
+  heldFor: 'call' | 'fullscreen' | null;
+  /** When the meeting pause ends (paused), in ms. */
+  pausedUntil: number | null;
+  canSnooze: boolean;
+  /** Today's breaks. */
+  today: { taken: number; skipped: number; snoozed: number };
+}
+
+export interface EyeBreakChange {
+  enabled?: boolean;
+  style?: BreakStyle;
+}
+
+/** now: take a break now. meeting: pause breaks for an hour. resume: end that pause. */
+export type EyeBreakAction = 'now' | 'snooze' | 'skip' | 'meeting' | 'resume';
+
 export type RestoreMode = 'auto' | 'manual';
 export type CardPlacement = 'all' | 'main';
 
@@ -127,6 +160,11 @@ export const IpcChannel = {
   detectorFaces: 'detector:faces',
   detectorStatus: 'detector:status',
   cardDismiss: 'card:dismiss',
+  getEyes: 'eyes:get',
+  setEyes: 'eyes:set',
+  eyesChanged: 'eyes:changed',
+  eyesAction: 'eyes:action',
+  breakAction: 'break:action',
 } as const;
 
 /** What the preload exposes to the main window as `window.api`. */
@@ -149,6 +187,10 @@ export interface MySpaceApi {
   getAppIcons(ids: number[]): Promise<Record<number, string>>;
   /** Deletes all time tracking history. Cannot be undone. */
   clearTimeHistory(): Promise<void>;
+  getEyeBreaks(): Promise<EyeBreakState>;
+  setEyeBreaks(change: EyeBreakChange): Promise<EyeBreakState>;
+  onEyeBreaksChanged(listener: (state: EyeBreakState) => void): () => void;
+  eyeBreakAction(action: EyeBreakAction): Promise<EyeBreakState>;
   getAppInfo(): Promise<AppInfo>;
   setTheme(theme: Theme): Promise<AppInfo>;
   /** Opens File Explorer at the settings file. */
@@ -159,6 +201,12 @@ export interface MySpaceApi {
 export interface DetectorApi {
   faces(count: number): void;
   status(status: CameraStatus): void;
+}
+
+/** Exposed to the eye break reminder (card or full-screen) as `window.eyeBreak`. */
+export interface BreakApi {
+  onState(listener: (state: EyeBreakState) => void): void;
+  act(action: 'snooze' | 'skip' | 'meeting'): void;
 }
 
 /** Exposed to the message card as `window.card`. */

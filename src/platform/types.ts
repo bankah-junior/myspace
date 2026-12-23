@@ -39,6 +39,8 @@ export interface Platform {
   appDisplayName(path: string): string | null;
   /** True while a full-screen app, game, video or presentation is in front. */
   fullScreenActive(): boolean;
+  /** True while another app uses the microphone or camera (a call, most likely). */
+  callActive(): boolean;
   /** Puts `overlay` directly below `target` without activating it. False if the OS refused. */
   placeBelow(overlay: WindowId, target: WindowId): boolean;
   /** Turns on a blur behind `overlay`. False if the OS refused. */

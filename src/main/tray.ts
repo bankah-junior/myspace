@@ -16,6 +16,13 @@ export interface TrayActions {
   quit(): void;
   /** Read each time the menu opens, so it always shows the current state. */
   switches(): TraySwitch[];
+  /** One-off actions under the switches, also read each time. */
+  actions(): TrayAction[];
+}
+
+export interface TrayAction {
+  label: string;
+  run(): void;
 }
 
 export function createTray(actions: TrayActions): Tray {
@@ -35,6 +42,12 @@ export function createTray(actions: TrayActions): Tray {
         enabled: s.available !== false,
         click: () => s.set(!s.on),
       })),
+      ...(() => {
+        const extra = actions.actions();
+        return extra.length
+          ? [{ type: 'separator' as const }, ...extra.map((a) => ({ label: a.label, click: () => a.run() }))]
+          : [];
+      })(),
       { type: 'separator' },
       { label: 'Quit MySpace', click: () => actions.quit() },
     ]);

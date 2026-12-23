@@ -30,7 +30,7 @@ export function serveAppScheme(): void {
   });
 }
 
-export type Page = 'index.html' | 'detector.html' | 'card.html';
+export type Page = 'index.html' | 'detector.html' | 'card.html' | 'break.html';
 
 export function pageUrl(page: Page, query: Record<string, string> = {}): string {
   const devServer = process.env['ELECTRON_RENDERER_URL'];
@@ -39,6 +39,6 @@ export function pageUrl(page: Page, query: Record<string, string> = {}): string 
   return search ? `${base}?${search}` : base;
 }
 
-export function preloadPath(name: 'index' | 'detector' | 'card'): string {
+export function preloadPath(name: 'index' | 'detector' | 'card' | 'break'): string {
   return join(import.meta.dirname, `../preload/${name}.cjs`);
 }

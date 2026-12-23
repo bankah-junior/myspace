@@ -4,6 +4,9 @@ import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
 import {
   IpcChannel,
   type AppInfo,
+  type EyeBreakAction,
+  type EyeBreakChange,
+  type EyeBreakState,
   type FocusChange,
   type FocusState,
   type MySpaceApi,
@@ -36,6 +39,11 @@ const api: MySpaceApi = {
     ipcRenderer.invoke(IpcChannel.getTimeReport, from, to) as Promise<TimeReport>,
   getAppIcons: (ids: number[]) => ipcRenderer.invoke(IpcChannel.getAppIcons, ids) as Promise<Record<number, string>>,
   clearTimeHistory: () => ipcRenderer.invoke(IpcChannel.clearTimeHistory) as Promise<void>,
+  getEyeBreaks: () => ipcRenderer.invoke(IpcChannel.getEyes) as Promise<EyeBreakState>,
+  setEyeBreaks: (change: EyeBreakChange) => ipcRenderer.invoke(IpcChannel.setEyes, change) as Promise<EyeBreakState>,
+  onEyeBreaksChanged: (listener) => subscribe(IpcChannel.eyesChanged, listener),
+  eyeBreakAction: (action: EyeBreakAction) =>
+    ipcRenderer.invoke(IpcChannel.eyesAction, action) as Promise<EyeBreakState>,
   getAppInfo: () => ipcRenderer.invoke(IpcChannel.getAppInfo) as Promise<AppInfo>,
   setTheme: (theme: Theme) => ipcRenderer.invoke(IpcChannel.setTheme, theme) as Promise<AppInfo>,
   revealSettingsFile: () => ipcRenderer.invoke(IpcChannel.revealSettings) as Promise<void>,

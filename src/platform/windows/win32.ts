@@ -70,6 +70,31 @@ export const VerQueryValueW = version.func(
   'int __stdcall VerQueryValueW(void *pBlock, const char16_t *lpSubBlock, _Out_ void **lplpBuffer, _Out_ uint32_t *puLen)',
 ) as (block: Buffer, subBlock: string, out: unknown[], length: number[]) => number;
 
+const advapi32 = koffi.load('advapi32.dll');
+
+export const RegOpenKeyExW = advapi32.func(
+  'int32_t __stdcall RegOpenKeyExW(intptr_t hKey, const char16_t *lpSubKey, uint32_t ulOptions, uint32_t samDesired, _Out_ intptr_t *phkResult)',
+) as (key: number, subKey: string, options: number, access: number, out: number[]) => number;
+
+export const RegEnumKeyExW = advapi32.func(
+  'int32_t __stdcall RegEnumKeyExW(intptr_t hKey, uint32_t dwIndex, _Out_ void *lpName, _Inout_ uint32_t *lpcchName, void *lpReserved, void *lpClass, void *lpcchClass, void *lpftLastWriteTime)',
+) as (
+  key: number,
+  index: number,
+  name: Buffer,
+  length: number[],
+  reserved: null,
+  cls: null,
+  clsLength: null,
+  lastWrite: null,
+) => number;
+
+export const RegQueryValueExW = advapi32.func(
+  'int32_t __stdcall RegQueryValueExW(intptr_t hKey, const char16_t *lpValueName, void *lpReserved, _Out_ uint32_t *lpType, _Out_ void *lpData, _Inout_ uint32_t *lpcbData)',
+) as (key: number, name: string, reserved: null, type: number[], data: Buffer, size: number[]) => number;
+
+export const RegCloseKey = advapi32.func('int32_t __stdcall RegCloseKey(intptr_t hKey)') as (key: number) => number;
+
 const shell32 = koffi.load('shell32.dll');
 
 export const SHQueryUserNotificationState = shell32.func(
@@ -101,6 +126,10 @@ export const PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
 export const QUNS_BUSY = 2; // a full-screen app
 export const QUNS_RUNNING_D3D_FULL_SCREEN = 3; // a full-screen game or video
 export const QUNS_PRESENTATION_MODE = 4;
+/** HKEY_CURRENT_USER as a sign-extended handle. */
+export const HKEY_CURRENT_USER = -0x7fffffff;
+export const KEY_READ = 0x20019;
+export const ERROR_SUCCESS = 0;
 export const HWND_TOPMOST = -1;
 export const HWND_NOTOPMOST = -2;
 export const GA_ROOTOWNER = 3;

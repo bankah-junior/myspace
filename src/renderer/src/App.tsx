@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { Dot } from './components/controls';
 import { Icon } from './components/Icon';
 import { Logo } from './components/Logo';
-import { useAppInfo, useFocus, useOnlooker, useTime } from './hooks';
+import { useAppInfo, useEyeBreaks, useFocus, useOnlooker, useTime } from './hooks';
 import { NAV, type NavItem, type PageId } from './nav';
+import { EyesPage } from './pages/EyesPage';
 import { FocusPage } from './pages/FocusPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { PrivacyPage } from './pages/PrivacyPage';
@@ -17,6 +18,7 @@ export function App(): React.JSX.Element {
   const guard = useOnlooker();
   const app = useAppInfo();
   const time = useTime();
+  const eyes = useEyeBreaks();
 
   // Ctrl+1 … Ctrl+8 jump to pages, in sidebar order.
   useEffect(() => {
@@ -34,14 +36,17 @@ export function App(): React.JSX.Element {
 
   return (
     <div className="shell">
-      <TitleBar focusOn={focus.focus?.enabled ?? false} guard={guard.guard} time={time.time} />
+      <TitleBar focusOn={focus.focus?.enabled ?? false} guard={guard.guard} time={time.time} eyes={eyes.eyes} />
       <Sidebar page={page} onNavigate={setPage} version={app.info?.version} />
       <main className="content" key={page}>
-        {page === 'overview' && <OverviewPage focus={focus} guard={guard} time={time} onNavigate={setPage} />}
+        {page === 'overview' && (
+          <OverviewPage focus={focus} guard={guard} time={time} eyes={eyes} onNavigate={setPage} />
+        )}
         {page === 'focus' && <FocusPage {...focus} />}
         {page === 'privacy' && <PrivacyPage {...guard} />}
         {page === 'time' && <TimePage {...time} />}
-        {(page === 'apps' || page === 'eyes' || page === 'web') && <UpcomingPage id={page} />}
+        {page === 'eyes' && <EyesPage {...eyes} />}
+        {(page === 'apps' || page === 'web') && <UpcomingPage id={page} />}
         {page === 'settings' && <SettingsPage {...app} />}
       </main>
     </div>
@@ -52,10 +57,12 @@ function TitleBar({
   focusOn,
   guard,
   time,
+  eyes,
 }: {
   focusOn: boolean;
   guard: ReturnType<typeof useOnlooker>['guard'];
   time: ReturnType<typeof useTime>['time'];
+  eyes: ReturnType<typeof useEyeBreaks>['eyes'];
 }) {
   return (
     <header className="titlebar">
@@ -74,6 +81,7 @@ function TitleBar({
             {guard.alert ? 'Screens hidden' : guard.camera === 'watching' ? 'Guard watching' : 'Guard starting'}
           </span>
         )}
+        {eyes?.enabled && <EyePill eyes={eyes} />}
         {time?.enabled && (
           <span className={`pill ${time.status === 'counting' ? 'pill-live' : ''}`}>
             <Dot tone={time.status === 'counting' ? 'live' : 'off'} />
@@ -85,9 +93,27 @@ function TitleBar({
   );
 }
 
+function EyePill({ eyes }: { eyes: NonNullable<ReturnType<typeof useEyeBreaks>['eyes']> }) {
+  const label =
+    eyes.phase === 'resting'
+      ? 'Eye break now'
+      : eyes.phase === 'held'
+        ? 'Eye break waiting'
+        : eyes.phase === 'paused'
+          ? 'Eye breaks paused'
+          : `Eye break in ${Math.max(1, Math.ceil(eyes.untilBreakMs / 60_000))}m`;
+  return (
+    <span className={`pill ${eyes.phase === 'resting' ? 'pill-on' : ''}`}>
+      <Dot tone={eyes.phase === 'resting' ? 'on' : eyes.phase === 'working' ? 'live' : 'off'} />
+      {label}
+    </span>
+  );
+}
+
 const GROUPS: { id: NavItem['group']; label?: string }[] = [
   { id: 'main' },
   { id: 'protect', label: 'Protect' },
+  { id: 'wellbeing', label: 'Wellbeing' },
   { id: 'insights', label: 'Insights' },
   { id: 'upcoming', label: 'Upcoming' },
 ];

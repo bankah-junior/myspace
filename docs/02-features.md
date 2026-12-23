@@ -56,11 +56,14 @@ Each feature: what the user gets, how it behaves, and what it needs from the ope
 
 **Behaviour**
 
-- Counts active time only (idle resets or pauses the timer).
-- Prompt styles: notification, or a soft full-screen overlay with a 20 s countdown.
-- Snooze and skip, with limits; pauses during full-screen video, presentations and calls.
+- Off until turned on. Counts active time only: 5 minutes away (idle or locked) counts as a break and starts over.
+- The 20 s countdown runs only while the mouse and keyboard are untouched.
+- Reminder styles: a card with a countdown in the corner of the screen you're on (default, never takes the keyboard), a soft full-screen pause on every screen, or a Windows notification.
+- Snooze 5 minutes (twice in a row at most), skip, or "In a meeting": no breaks for an hour, for meetings MySpace can't see.
+- A due break waits during calls (another app is using the microphone or camera) and full-screen apps, and shows when you're free.
+- "Take a break now", and the meeting pause, also in the tray menu. Today's breaks taken, snoozed and skipped are on the page.
 
-**Needs from the OS:** a timer, notifications, idle detection. No special permissions.
+**Needs from the OS:** a timer, idle detection, full-screen state, and which apps use the microphone or camera (Windows privacy settings in the registry, read only). No special permissions.
 
 ## F5 — Website blocking
 

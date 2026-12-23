@@ -1,6 +1,7 @@
 // A small set of line icons, drawn on a 24×24 grid, so the app needs no icon library.
 export type IconName =
   | 'home'
+  | 'clock'
   | 'focus'
   | 'shield'
   | 'apps'
@@ -95,6 +96,12 @@ const PATHS: Record<IconName, React.ReactNode> = {
     <path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5V17a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 17z" />
   ),
   play: <path d="M8 5.5v13l10-6.5z" />,
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </>
+  ),
   info: (
     <>
       <circle cx="12" cy="12" r="8.5" />

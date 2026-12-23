@@ -1,0 +1,284 @@
+:root {
+  color-scheme: light dark;
+  --surface: rgba(255, 255, 255, 0.92);
+  --text: #1a1d23;
+  --muted: #5d6573;
+  --border: rgba(20, 30, 60, 0.12);
+  --button: rgba(20, 30, 60, 0.06);
+  --button-hover: rgba(20, 30, 60, 0.12);
+  --track: rgba(20, 30, 60, 0.1);
+  --accent: #4343d8;
+  font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: rgba(32, 35, 42, 0.94);
+    --text: #e9ebef;
+    --muted: #a0a7b4;
+    --border: rgba(255, 255, 255, 0.1);
+    --button: rgba(255, 255, 255, 0.07);
+    --button-hover: rgba(255, 255, 255, 0.14);
+    --track: rgba(255, 255, 255, 0.1);
+    --accent: #a5a5ff;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  color: var(--text);
+  user-select: none;
+}
+
+h1 {
+  margin: 0;
+  font-family: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  font-weight: 650;
+}
+
+p {
+  margin: 0;
+}
+
+.ring {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+
+.ring svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.ring-track,
+.ring-progress {
+  fill: none;
+  stroke-width: 9;
+}
+
+.ring-track {
+  stroke: var(--track);
+}
+
+.ring-progress {
+  stroke: url(#ring-gradient);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 1s linear;
+}
+
+.ring-label {
+  position: absolute;
+  font-family: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.status {
+  color: var(--muted);
+  transition: color 0.2s;
+}
+
+.hands-on .status {
+  color: #d48806;
+}
+
+.hands-on .ring-progress {
+  opacity: 0.55;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--border);
+  background: var(--button);
+  border-radius: 8px;
+  height: 32px;
+  padding: 0 12px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--button-hover);
+}
+
+button[hidden] {
+  display: none;
+}
+
+.done .actions,
+.done .status {
+  visibility: hidden;
+}
+
+.done .ring-label {
+  color: #12a37f;
+}
+
+/* ---------- Corner card ---------- */
+
+.view-card {
+  padding: 8px;
+}
+
+.view-card .break {
+  height: 100%;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: 1fr auto;
+  gap: 12px 16px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+  backdrop-filter: blur(20px);
+  animation: slide-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.view-card .ring {
+  width: 76px;
+  height: 76px;
+}
+
+.view-card .ring-label {
+  font-size: 24px;
+}
+
+.view-card .text {
+  display: grid;
+  align-content: center;
+  gap: 4px;
+}
+
+.view-card h1 {
+  font-size: 15.5px;
+}
+
+.view-card p {
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.view-card .actions {
+  grid-column: 1 / 3;
+  font-size: 12.5px;
+}
+
+.view-card .actions button {
+  flex: 1;
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+}
+
+.view-card.done .break {
+  grid-template-rows: 1fr 0;
+}
+
+/* ---------- Full-screen pause ---------- */
+
+.view-screen {
+  background: rgba(20, 22, 30, 0.9);
+  animation: fade-in 0.8s ease;
+}
+
+.view-screen.blurred {
+  background: radial-gradient(80% 80% at 50% 45%, rgba(91, 91, 246, 0.22), rgba(16, 18, 26, 0.55));
+}
+
+.view-screen .break {
+  height: 100%;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 26px;
+  text-align: center;
+  color: #fff;
+  --muted: rgba(255, 255, 255, 0.75);
+  --track: rgba(255, 255, 255, 0.18);
+  --border: rgba(255, 255, 255, 0.25);
+  --button: rgba(255, 255, 255, 0.1);
+  --button-hover: rgba(255, 255, 255, 0.2);
+}
+
+.view-screen .ring {
+  width: 220px;
+  height: 220px;
+}
+
+.view-screen .ring-label {
+  font-size: 64px;
+}
+
+.view-screen .text {
+  display: grid;
+  gap: 10px;
+}
+
+.view-screen h1 {
+  font-size: 34px;
+}
+
+.view-screen p {
+  font-size: 17px;
+  color: var(--muted);
+}
+
+.view-screen .actions button {
+  height: 38px;
+  padding: 0 18px;
+  font-size: 14px;
+}
+
+.view-screen.quiet .break {
+  display: none;
+}
+
+.view-screen.done {
+  animation: fade-out 1.8s ease forwards;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-out {
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -6,8 +6,6 @@ export function UpcomingPreview({ id }: { id: UpcomingId }): React.JSX.Element {
   switch (id) {
     case 'apps':
       return <AppsPreview />;
-    case 'eyes':
-      return <EyesPreview />;
     case 'web':
       return <WebPreview />;
   }
@@ -46,41 +44,6 @@ function AppsPreview() {
             )}
           </div>
         ))}
-      </div>
-    </div>
-  );
-}
-
-function EyesPreview() {
-  const r = 70;
-  const c = 2 * Math.PI * r;
-  return (
-    <div className="preview preview-eyes" aria-hidden="true">
-      <svg viewBox="0 0 180 180" className="ring">
-        <circle cx="90" cy="90" r={r} className="ring-track" />
-        <circle
-          cx="90"
-          cy="90"
-          r={r}
-          className="ring-progress"
-          strokeDasharray={c}
-          style={{ ['--ring-c' as string]: c }}
-        />
-      </svg>
-      <div className="ring-center">
-        <span className="ring-time">14:32</span>
-        <span className="muted small">until your next break</span>
-      </div>
-      <div className="eyes-rule">
-        <span>
-          <b>20</b> min on screen
-        </span>
-        <span>
-          <b>6 m</b> look away
-        </span>
-        <span>
-          <b>20</b> sec rest
-        </span>
       </div>
     </div>
   );

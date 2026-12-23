@@ -3,7 +3,15 @@ import { loadPlatform } from '../platform';
 import { IpcChannel } from '../shared/ipc';
 import { ActivityStore } from './activityStore';
 import { appIcon } from './appIcon';
-import { broadcast, registerAppIpc, registerFocusIpc, registerOnlookerIpc, registerTimeIpc } from './ipc';
+import { EyeBreaks } from './eyeBreaks';
+import {
+  broadcast,
+  registerAppIpc,
+  registerEyesIpc,
+  registerFocusIpc,
+  registerOnlookerIpc,
+  registerTimeIpc,
+} from './ipc';
 import { log } from './log';
 import { OnlookerGuard } from './onlooker';
 import { FocusOverlay } from './overlay';
@@ -16,6 +24,7 @@ let overlay: FocusOverlay | undefined;
 let guard: OnlookerGuard | undefined;
 let store: SettingsStore | undefined;
 let tracker: TimeTracker | undefined;
+let eyes: EyeBreaks | undefined;
 let activity: ActivityStore | undefined;
 let tray: Tray | undefined;
 let mainWindow: BrowserWindow | null = null;
@@ -139,12 +148,23 @@ if (!app.requestSingleInstanceLock()) {
     const time = registerTimeIpc(tracker, activity, store);
     if (saved.tracking.enabled && platform.name === 'windows') tracker.setEnabled(true);
 
+    eyes = new EyeBreaks(platform, activity, saved.eyes.style, () => {
+      if (eyes) broadcast(IpcChannel.eyesChanged, eyes.snapshot);
+    });
+    const eyeBreaks = registerEyesIpc(eyes, store);
+    if (saved.eyes.enabled) eyes.setEnabled(true);
+    // Development only: MYSPACE_BREAK_NOW=1 starts an eye break 3 s after launch, to see the reminder.
+    if (!app.isPackaged && process.env['MYSPACE_BREAK_NOW'] === '1') {
+      setTimeout(() => eyeBreaks.act('now'), 3000);
+    }
+
     tray = createTray({
       open: openMainWindow,
       quit: () => app.quit(),
       switches: () => [
         { label: 'Focus blur', on: focus.state().enabled, set: (on) => focus.apply({ enabled: on }) },
         { label: 'Onlooker guard', on: onlooker.state().enabled, set: (on) => onlooker.apply({ enabled: on }) },
+        { label: 'Eye breaks', on: eyeBreaks.state().enabled, set: (on) => eyeBreaks.apply({ enabled: on }) },
         {
           label: 'Time tracking',
           on: time.state().enabled,
@@ -152,6 +172,15 @@ if (!app.requestSingleInstanceLock()) {
           set: (on) => time.apply({ enabled: on }),
         },
       ],
+      actions: () => {
+        const e = eyeBreaks.state();
+        if (!e.enabled) return [];
+        if (e.phase === 'paused') return [{ label: 'Resume eye breaks', run: () => eyeBreaks.act('resume') }];
+        return [
+          { label: 'Take an eye break now', run: () => eyeBreaks.act('now') },
+          { label: 'In a meeting: pause eye breaks for 1 hour', run: () => eyeBreaks.act('meeting') },
+        ];
+      },
     });
 
     mainWindow = createMainWindow();
@@ -173,6 +202,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on('window-all-closed', () => app.quit());
   app.on('before-quit', () => {
     quitting = true;
+    eyes?.dispose();
     tracker?.dispose(); // saves the session still running
     activity?.close();
     store?.flush();

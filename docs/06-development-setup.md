@@ -33,7 +33,7 @@ npm install
 ## Conventions
 
 - **TypeScript strict**, no `any` without a comment saying why.
-- **Tests** sit next to the code: `breakTimer.ts` → `breakTimer.test.ts`. `core/` has tests for every rule.
+- **Tests** sit next to the code: `eyeBreaks.ts` → `eyeBreaks.test.ts`. `core/` has tests for every rule.
 - **Commits:** small, one change each, imperative subject (`Add idle detector`).
 - **Branches:** `main` always builds; work on `feature/<name>` branches.
 - **Docs:** a decision that is hard to undo gets an ADR before the code.
@@ -47,6 +47,7 @@ Environment variables read only when the app isn't packaged:
 | `MYSPACE_USER_DATA=<folder>` | Keeps settings and caches in that folder instead of `%APPDATA%\MySpace`, to test a fresh install. |
 | `MYSPACE_SHOTS=<folder>`     | Opens every page in light and dark, saves a PNG of each, then quits (`src/main/devShots.ts`).     |
 | `MYSPACE_ONLOOKER=1`         | Turns the onlooker guard on at start, without clicking.                                           |
+| `MYSPACE_BREAK_NOW=1`        | Starts an eye break 3 s after launch (if eye breaks are on), to see the reminder.                 |
 
 For example, to check the UI against a throwaway settings folder:
 
