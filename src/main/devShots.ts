@@ -23,6 +23,14 @@ export function captureShotsWhenReady(window: BrowserWindow, dir: string): void 
           await wait(900);
           const image = await window.webContents.capturePage();
           writeFileSync(join(dir, `${theme}-${i}.png`), image.toPNG());
+          // And the bottom of the page, if it scrolls.
+          const scrolls = (await window.webContents.executeJavaScript(
+            `(() => { const c = document.querySelector('.content'); if (!c || c.scrollHeight <= c.clientHeight) return false; c.scrollTo(0, c.scrollHeight); return true; })()`,
+          )) as boolean;
+          if (scrolls) {
+            await wait(400);
+            writeFileSync(join(dir, `${theme}-${i}-end.png`), (await window.webContents.capturePage()).toPNG());
+          }
         }
       }
       log.info(`screenshots saved in ${dir}`);

@@ -10,6 +10,9 @@ import {
   type OnlookerChange,
   type OnlookerState,
   type Theme,
+  type TimeChange,
+  type TimeReport,
+  type TimeState,
 } from '../shared/ipc';
 
 function subscribe<T>(channel: string, listener: (value: T) => void): () => void {
@@ -26,6 +29,13 @@ const api: MySpaceApi = {
   setOnlooker: (change: OnlookerChange) => ipcRenderer.invoke(IpcChannel.setOnlooker, change) as Promise<OnlookerState>,
   onOnlookerChanged: (listener) => subscribe(IpcChannel.onlookerChanged, listener),
   previewPrivacyScreen: () => ipcRenderer.invoke(IpcChannel.previewPrivacy) as Promise<void>,
+  getTimeState: () => ipcRenderer.invoke(IpcChannel.getTimeState) as Promise<TimeState>,
+  setTime: (change: TimeChange) => ipcRenderer.invoke(IpcChannel.setTime, change) as Promise<TimeState>,
+  onTimeChanged: (listener) => subscribe(IpcChannel.timeChanged, listener),
+  getTimeReport: (from: string, to: string) =>
+    ipcRenderer.invoke(IpcChannel.getTimeReport, from, to) as Promise<TimeReport>,
+  getAppIcons: (ids: number[]) => ipcRenderer.invoke(IpcChannel.getAppIcons, ids) as Promise<Record<number, string>>,
+  clearTimeHistory: () => ipcRenderer.invoke(IpcChannel.clearTimeHistory) as Promise<void>,
   getAppInfo: () => ipcRenderer.invoke(IpcChannel.getAppInfo) as Promise<AppInfo>,
   setTheme: (theme: Theme) => ipcRenderer.invoke(IpcChannel.setTheme, theme) as Promise<AppInfo>,
   revealSettingsFile: () => ipcRenderer.invoke(IpcChannel.revealSettings) as Promise<void>,

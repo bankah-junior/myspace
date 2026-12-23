@@ -13,7 +13,7 @@ Milestones in order. Each ends with something that runs. Platform order: Windows
 
 - Move the spike's overlay code into `src/platform/windows/` and `src/main/overlay.ts`
 - Blur/dim modes, fallback to dim, multi-display, desktop and shell handling
-- Tray icon: focus on/off, quit
+- [x] Tray icon: open, switch focus blur / onlooker guard / time tracking, quit; closing the window keeps MySpace running
 - **Done when:** focus blur runs all day without visible glitches, and idle CPU stays under 1%
 
 ## M2 — Settings and storage
@@ -27,9 +27,10 @@ Milestones in order. Each ends with something that runs. Platform order: Windows
 
 ## M3 — Time tracking
 
-- Foreground sampler, idle detection, SQLite store
-- Dashboard: today, this week, top apps
-- **Done when:** a full day's data is correct against manual notes
+- [x] Foreground sampler, idle and lock detection, full-screen exception, SQLite store (`node:sqlite`)
+- [x] Page: today, this week, top apps with icons; idle limit; clear history
+- [ ] Per-website time (with M6)
+- **Done when:** a full day's data is correct against manual notes (not yet checked)
 
 ## M4 — 20-20-20 eye breaks
 

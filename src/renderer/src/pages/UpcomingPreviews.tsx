@@ -6,8 +6,6 @@ export function UpcomingPreview({ id }: { id: UpcomingId }): React.JSX.Element {
   switch (id) {
     case 'apps':
       return <AppsPreview />;
-    case 'time':
-      return <TimePreview />;
     case 'eyes':
       return <EyesPreview />;
     case 'web':
@@ -48,51 +46,6 @@ function AppsPreview() {
             )}
           </div>
         ))}
-      </div>
-    </div>
-  );
-}
-
-const WEEK = [
-  { day: 'Mon', parts: [3.2, 1.4, 0.8] },
-  { day: 'Tue', parts: [4.1, 1.1, 0.6] },
-  { day: 'Wed', parts: [2.6, 2.2, 1.1] },
-  { day: 'Thu', parts: [4.6, 0.9, 0.5] },
-  { day: 'Fri', parts: [3.4, 1.6, 1.4] },
-  { day: 'Sat', parts: [0.8, 0.6, 1.9] },
-  { day: 'Sun', parts: [0.4, 0.3, 1.2] },
-];
-
-function TimePreview() {
-  const max = Math.max(...WEEK.map((d) => d.parts.reduce((a, b) => a + b, 0)));
-  return (
-    <div className="preview preview-time" aria-hidden="true">
-      <div className="time-total">
-        <span className="time-big">5h 42m</span>
-        <span className="muted small">today · sample data</span>
-      </div>
-      <div className="bars">
-        {WEEK.map((d, i) => (
-          <div key={d.day} className={`bar-col ${i === 3 ? 'today' : ''}`}>
-            <div className="bar">
-              {d.parts.map((p, j) => (
-                <span key={j} className={`seg seg-${j}`} style={{ height: `${(p / max) * 100}%` }} />
-              ))}
-            </div>
-            <span className="bar-day">{d.day}</span>
-          </div>
-        ))}
-      </div>
-      <div className="legend">
-        <span>
-          <i className="seg-0" /> Work
-        </span>
-        <span>
-          <i className="seg-1" /> Communication
-        </span>
-        <span>
-          <i className="seg-2" /> Other
-        </span>
       </div>
     </div>
   );

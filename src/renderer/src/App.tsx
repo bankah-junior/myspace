@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react';
 import { Dot } from './components/controls';
 import { Icon } from './components/Icon';
 import { Logo } from './components/Logo';
-import { useAppInfo, useFocus, useOnlooker } from './hooks';
+import { useAppInfo, useFocus, useOnlooker, useTime } from './hooks';
 import { NAV, type NavItem, type PageId } from './nav';
 import { FocusPage } from './pages/FocusPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { TimePage } from './pages/TimePage';
 import { UpcomingPage } from './pages/UpcomingPage';
 
 export function App(): React.JSX.Element {
@@ -15,6 +16,7 @@ export function App(): React.JSX.Element {
   const focus = useFocus();
   const guard = useOnlooker();
   const app = useAppInfo();
+  const time = useTime();
 
   // Ctrl+1 … Ctrl+8 jump to pages, in sidebar order.
   useEffect(() => {
@@ -32,20 +34,29 @@ export function App(): React.JSX.Element {
 
   return (
     <div className="shell">
-      <TitleBar focusOn={focus.focus?.enabled ?? false} guard={guard.guard} />
+      <TitleBar focusOn={focus.focus?.enabled ?? false} guard={guard.guard} time={time.time} />
       <Sidebar page={page} onNavigate={setPage} version={app.info?.version} />
       <main className="content" key={page}>
-        {page === 'overview' && <OverviewPage focus={focus} guard={guard} onNavigate={setPage} />}
+        {page === 'overview' && <OverviewPage focus={focus} guard={guard} time={time} onNavigate={setPage} />}
         {page === 'focus' && <FocusPage {...focus} />}
         {page === 'privacy' && <PrivacyPage {...guard} />}
-        {(page === 'apps' || page === 'time' || page === 'eyes' || page === 'web') && <UpcomingPage id={page} />}
+        {page === 'time' && <TimePage {...time} />}
+        {(page === 'apps' || page === 'eyes' || page === 'web') && <UpcomingPage id={page} />}
         {page === 'settings' && <SettingsPage {...app} />}
       </main>
     </div>
   );
 }
 
-function TitleBar({ focusOn, guard }: { focusOn: boolean; guard: ReturnType<typeof useOnlooker>['guard'] }) {
+function TitleBar({
+  focusOn,
+  guard,
+  time,
+}: {
+  focusOn: boolean;
+  guard: ReturnType<typeof useOnlooker>['guard'];
+  time: ReturnType<typeof useTime>['time'];
+}) {
   return (
     <header className="titlebar">
       <div className="brand">
@@ -63,6 +74,12 @@ function TitleBar({ focusOn, guard }: { focusOn: boolean; guard: ReturnType<type
             {guard.alert ? 'Screens hidden' : guard.camera === 'watching' ? 'Guard watching' : 'Guard starting'}
           </span>
         )}
+        {time?.enabled && (
+          <span className={`pill ${time.status === 'counting' ? 'pill-live' : ''}`}>
+            <Dot tone={time.status === 'counting' ? 'live' : 'off'} />
+            {time.status === 'counting' ? 'Tracking time' : 'Tracking paused'}
+          </span>
+        )}
       </div>
     </header>
   );
@@ -71,6 +88,7 @@ function TitleBar({ focusOn, guard }: { focusOn: boolean; guard: ReturnType<type
 const GROUPS: { id: NavItem['group']; label?: string }[] = [
   { id: 'main' },
   { id: 'protect', label: 'Protect' },
+  { id: 'insights', label: 'Insights' },
   { id: 'upcoming', label: 'Upcoming' },
 ];
 

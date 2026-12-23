@@ -1,6 +1,17 @@
 // State from the main process, kept current in the UI.
 import { useCallback, useEffect, useState } from 'react';
-import type { AppInfo, FocusChange, FocusState, OnlookerChange, OnlookerState, Theme } from '../../shared/ipc';
+import type {
+  AppInfo,
+  FocusChange,
+  FocusState,
+  OnlookerChange,
+  OnlookerState,
+  Theme,
+  TimeChange,
+  TimeReport,
+  TimeState,
+} from '../../shared/ipc';
+import { dayKey, weekOf } from './timeFormat';
 
 function message(e: unknown): string {
   const text = e instanceof Error ? e.message : String(e);
@@ -67,4 +78,74 @@ export function useAppInfo(): { info: AppInfo | null; setTheme: (theme: Theme) =
   }, []);
 
   return { info, setTheme };
+}
+
+export function useTime(): {
+  time: TimeState | null;
+  setTime: (change: TimeChange) => void;
+  error: string | null;
+} {
+  const [time, setState] = useState<TimeState | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void window.api.getTimeState().then(setState);
+    return window.api.onTimeChanged(setState);
+  }, []);
+
+  const setTime = useCallback((change: TimeChange) => {
+    setError(null);
+    window.api.setTime(change).then(setState, (e: unknown) => setError(message(e)));
+  }, []);
+
+  return { time, setTime, error };
+}
+
+const REPORT_REFRESH_MS = 30_000;
+
+export interface WeekReport {
+  report: TimeReport;
+  /** This week's days, Monday first, as "YYYY-MM-DD". */
+  week: string[];
+  today: string;
+  icons: Record<number, string>;
+}
+
+/** This week's time, refreshed every 30 s, when `state` changes (another app), and on demand. */
+export function useWeekReport(state: TimeState | null): {
+  week: WeekReport | null;
+  refresh: () => void;
+  clear: () => Promise<void>;
+} {
+  const [week, setWeek] = useState<WeekReport | null>(null);
+  const [tick, setTick] = useState(0);
+  const refresh = useCallback(() => setTick((t) => t + 1), []);
+  const current = state?.current;
+  const status = state?.status;
+  const enabled = state?.enabled;
+
+  useEffect(() => {
+    let cancelled = false;
+    const now = new Date();
+    const days = weekOf(now);
+    const first = days[0] ?? dayKey(now);
+    const last = days[days.length - 1] ?? first;
+    void (async () => {
+      const report = await window.api.getTimeReport(first, last);
+      const icons = await window.api.getAppIcons(report.apps.map((a) => a.id));
+      if (!cancelled) setWeek({ report, week: days, today: dayKey(now), icons });
+    })();
+    const timer = setTimeout(refresh, REPORT_REFRESH_MS);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [tick, current, status, enabled, refresh]);
+
+  const clear = useCallback(async () => {
+    await window.api.clearTimeHistory();
+    refresh();
+  }, [refresh]);
+
+  return { week, refresh, clear };
 }

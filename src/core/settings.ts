@@ -4,7 +4,8 @@
 // A settings file can be old, hand-edited or damaged. Reading it never fails: each field that is
 // missing or wrong falls back to its default, the rest are kept, and every problem is reported.
 import type { DisplayKey } from './displays';
-import type { CardPlacement, FollowMode, OverlayMode, RestoreMode, Theme } from '../shared/ipc';
+import { DEFAULT_IDLE_MINUTES, IDLE_MINUTES } from './timeTracking';
+import type { CardPlacement, FollowMode, IdleMinutes, OverlayMode, RestoreMode, Theme } from '../shared/ipc';
 
 export const SETTINGS_VERSION = 1;
 
@@ -22,8 +23,16 @@ export interface Settings {
     restore: RestoreMode;
     cardPlacement: CardPlacement;
   };
+  tracking: {
+    enabled: boolean;
+    idleMinutes: IdleMinutes;
+  };
   appearance: {
     theme: Theme;
+  };
+  general: {
+    /** The one-time note that closing the window leaves MySpace running in the tray. */
+    trayNoteShown: boolean;
   };
 }
 
@@ -32,7 +41,9 @@ export function defaultSettings(): Settings {
     version: SETTINGS_VERSION,
     focus: { enabled: false, mode: 'blur', follow: 'click', exemptDisplays: [] },
     onlooker: { enabled: false, restore: 'auto', cardPlacement: 'all' },
+    tracking: { enabled: false, idleMinutes: DEFAULT_IDLE_MINUTES },
     appearance: { theme: 'system' },
+    general: { trayNoteShown: false },
   };
 }
 
@@ -112,7 +123,9 @@ export function parseSettings(raw: unknown): ParseResult {
 
   const focus = r.section(raw, 'focus');
   const onlooker = r.section(raw, 'onlooker');
+  const tracking = r.section(raw, 'tracking');
   const appearance = r.section(raw, 'appearance');
+  const general = r.section(raw, 'general');
 
   const settings: Settings = {
     version: SETTINGS_VERSION,
@@ -132,8 +145,15 @@ export function parseSettings(raw: unknown): ParseResult {
         'onlooker.cardPlacement',
       ),
     },
+    tracking: {
+      enabled: r.bool(tracking.enabled, d.tracking.enabled, 'tracking.enabled'),
+      idleMinutes: r.oneOf(tracking.idleMinutes, IDLE_MINUTES, d.tracking.idleMinutes, 'tracking.idleMinutes'),
+    },
     appearance: {
       theme: r.oneOf(appearance.theme, ['system', 'light', 'dark'] as const, d.appearance.theme, 'appearance.theme'),
+    },
+    general: {
+      trayNoteShown: r.bool(general.trayNoteShown, d.general.trayNoteShown, 'general.trayNoteShown'),
     },
   };
   return { settings, problems: r.problems };

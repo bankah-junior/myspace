@@ -1,17 +1,26 @@
-import { app, BrowserWindow, nativeTheme, shell } from 'electron';
+import { app, BrowserWindow, nativeTheme, shell, type Tray } from 'electron';
 import { loadPlatform } from '../platform';
 import { IpcChannel } from '../shared/ipc';
-import { broadcast, registerAppIpc, registerFocusIpc, registerOnlookerIpc } from './ipc';
+import { ActivityStore } from './activityStore';
+import { appIcon } from './appIcon';
+import { broadcast, registerAppIpc, registerFocusIpc, registerOnlookerIpc, registerTimeIpc } from './ipc';
 import { log } from './log';
 import { OnlookerGuard } from './onlooker';
 import { FocusOverlay } from './overlay';
 import { pageUrl, preloadPath, registerAppScheme, serveAppScheme } from './pages';
 import { SettingsStore } from './settingsStore';
+import { TimeTracker } from './timeTracker';
+import { createTray } from './tray';
 
 let overlay: FocusOverlay | undefined;
 let guard: OnlookerGuard | undefined;
 let store: SettingsStore | undefined;
+let tracker: TimeTracker | undefined;
+let activity: ActivityStore | undefined;
+let tray: Tray | undefined;
 let mainWindow: BrowserWindow | null = null;
+/** Set once the user really quits; until then closing the window only hides it to the tray. */
+let quitting = false;
 
 // Development only: keep settings and caches in another folder, for testing a fresh install.
 const devDataDir = process.env['MYSPACE_USER_DATA'];
@@ -33,6 +42,7 @@ function createMainWindow(): BrowserWindow {
     minHeight: 560,
     show: false,
     title: 'MySpace',
+    icon: appIcon(256),
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#16181d' : '#f4f5f8',
     titleBarStyle: 'hidden',
     titleBarOverlay: titleBarOverlay(),
@@ -45,11 +55,19 @@ function createMainWindow(): BrowserWindow {
   });
 
   window.once('ready-to-show', () => window.show());
+  // Closing hides to the tray, so everything keeps running. Quit is in the tray menu.
+  window.on('close', (event) => {
+    if (quitting) return;
+    event.preventDefault();
+    window.hide();
+    try {
+      showTrayNoteOnce();
+    } catch (e) {
+      log.warn(`could not show the tray note: ${String(e)}`);
+    }
+  });
   window.on('closed', () => {
     mainWindow = null;
-    // Until the tray arrives (M1), closing the main window quits the app. Hidden windows (the
-    // camera, overlays) would otherwise keep it running.
-    app.quit();
   });
 
   // Links open in the user's browser, never inside the app.
@@ -60,6 +78,26 @@ function createMainWindow(): BrowserWindow {
 
   void window.loadURL(pageUrl('index.html'));
   return window;
+}
+
+function openMainWindow(): void {
+  if (!mainWindow || mainWindow.isDestroyed()) mainWindow = createMainWindow();
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+/** The first time the window is closed, say where MySpace went. */
+function showTrayNoteOnce(): void {
+  if (!store || !tray || store.settings.general.trayNoteShown) return;
+  tray.displayBalloon({
+    iconType: 'info',
+    title: 'MySpace is still running',
+    content: 'It keeps working here in the tray. Right-click the icon to quit.',
+  });
+  store.update((s) => {
+    s.general.trayNoteShown = true;
+  });
 }
 
 function restyleTitleBar(): void {
@@ -73,11 +111,7 @@ function restyleTitleBar(): void {
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on('second-instance', () => {
-    if (!mainWindow) return;
-    if (mainWindow.isMinimized()) mainWindow.restore();
-    mainWindow.focus();
-  });
+  app.on('second-instance', openMainWindow);
 
   void app.whenReady().then(async () => {
     serveAppScheme();
@@ -91,12 +125,34 @@ if (!app.requestSingleInstanceLock()) {
     nativeTheme.on('updated', restyleTitleBar);
 
     overlay = new FocusOverlay(platform);
-    registerFocusIpc(platform, overlay, store);
+    const focus = registerFocusIpc(platform, overlay, store);
 
     guard = new OnlookerGuard(platform, saved.onlooker, () => {
       if (guard) broadcast(IpcChannel.onlookerChanged, guard.state);
     });
-    registerOnlookerIpc(guard, store);
+    const onlooker = registerOnlookerIpc(guard, store);
+
+    activity = new ActivityStore((path) => tracker?.displayName(path) ?? path);
+    tracker = new TimeTracker(platform, activity, saved.tracking.idleMinutes, () => {
+      if (tracker) broadcast(IpcChannel.timeChanged, tracker.snapshot);
+    });
+    const time = registerTimeIpc(tracker, activity, store);
+    if (saved.tracking.enabled && platform.name === 'windows') tracker.setEnabled(true);
+
+    tray = createTray({
+      open: openMainWindow,
+      quit: () => app.quit(),
+      switches: () => [
+        { label: 'Focus blur', on: focus.state().enabled, set: (on) => focus.apply({ enabled: on }) },
+        { label: 'Onlooker guard', on: onlooker.state().enabled, set: (on) => onlooker.apply({ enabled: on }) },
+        {
+          label: 'Time tracking',
+          on: time.state().enabled,
+          available: time.state().available,
+          set: (on) => time.apply({ enabled: on }),
+        },
+      ],
+    });
 
     mainWindow = createMainWindow();
 
@@ -110,15 +166,18 @@ if (!app.requestSingleInstanceLock()) {
     const devOnlooker = !app.isPackaged && process.env['MYSPACE_ONLOOKER'] === '1';
     if (saved.onlooker.enabled || devOnlooker) guard.setEnabled(true);
 
-    app.on('activate', () => {
-      if (!mainWindow) mainWindow = createMainWindow();
-    });
+    app.on('activate', openMainWindow);
   });
 
+  // The window only hides when closed, so this means the app is quitting anyway.
   app.on('window-all-closed', () => app.quit());
   app.on('before-quit', () => {
+    quitting = true;
+    tracker?.dispose(); // saves the session still running
+    activity?.close();
     store?.flush();
     overlay?.stop();
     guard?.dispose();
+    tray?.destroy();
   });
 }

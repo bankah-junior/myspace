@@ -10,7 +10,9 @@ const full: Settings = {
     exemptDisplays: [{ id: 7, label: 'DELL P2419H', width: 1366, height: 768 }],
   },
   onlooker: { enabled: true, restore: 'manual', cardPlacement: 'main' },
+  tracking: { enabled: true, idleMinutes: 10 },
   appearance: { theme: 'dark' },
+  general: { trayNoteShown: true },
 };
 
 describe('parseSettings', () => {
@@ -24,6 +26,13 @@ describe('parseSettings', () => {
     const r = parseSettings({ focus: { follow: 'eyes' } });
     expect(r.settings.focus.follow).toBe('click');
     expect(r.problems).toEqual(['focus.follow: "eyes" is not one of click, hover']);
+  });
+
+  it('keeps time tracking off with a 5-minute idle limit by default', () => {
+    expect(defaultSettings().tracking).toEqual({ enabled: false, idleMinutes: 5 });
+    const r = parseSettings({ tracking: { enabled: true, idleMinutes: 7 } });
+    expect(r.settings.tracking).toEqual({ enabled: true, idleMinutes: 5 });
+    expect(r.problems).toEqual(['tracking.idleMinutes: 7 is not one of 2, 5, 10, 15']);
   });
 
   it('uses defaults for an empty file', () => {

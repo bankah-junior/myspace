@@ -1,10 +1,12 @@
 // Windows adapter. Proven on Windows 11 21H2 in spikes/electron-overlay.
-import type { BlurKind, ForegroundWindow, Platform, WindowId } from '../types';
+import type { BlurKind, ForegroundWindow, FrontApp, Platform, WindowId } from '../types';
 import * as w from './win32';
 
 function describe(id: WindowId): ForegroundWindow {
   return { id, className: className(id), processId: processId(id), topmost: isTopmost(id) };
 }
+
+const hex4 = (n: number): string => n.toString(16).padStart(4, '0');
 
 function className(hwnd: WindowId): string {
   const buf = Buffer.alloc(512);
@@ -21,6 +23,30 @@ function processId(hwnd: WindowId): number {
   w.GetWindowThreadProcessId(hwnd, pid);
   return pid[0] ?? 0;
 }
+
+function imagePath(pid: number): string | null {
+  const handle = w.OpenProcess(w.PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+  if (!handle) return null; // e.g. an elevated (admin) app; see R4
+  try {
+    const buf = Buffer.alloc(2048);
+    const size = [1024];
+    if (!w.QueryFullProcessImageNameW(handle, 0, buf, size)) return null;
+    return buf.toString('utf16le', 0, (size[0] ?? 0) * 2);
+  } finally {
+    w.CloseHandle(handle);
+  }
+}
+
+const STORE_APP_HOST = 'applicationframehost.exe';
+
+function versionString(block: Buffer, subBlock: string): string | null {
+  const out: unknown[] = [null];
+  const length = [0];
+  if (!w.VerQueryValueW(block, subBlock, out, length) || !out[0] || !length[0]) return null;
+  return w.koffi.decode(out[0], 'char16_t', length[0]).replace(/\0+$/, '').trim() || null;
+}
+
+const MAX_NAME_LENGTH = 60;
 
 export const windowsPlatform: Platform = {
   name: 'windows',
@@ -54,6 +80,57 @@ export const windowsPlatform: Platform = {
     const up = w.SetWindowPos(target, w.HWND_TOPMOST, 0, 0, 0, 0, flags) !== 0;
     const down = w.SetWindowPos(target, w.HWND_NOTOPMOST, 0, 0, 0, 0, flags) !== 0;
     return up && down;
+  },
+
+  frontApp(): FrontApp | null {
+    const front = Number(w.GetForegroundWindow());
+    if (!front) return null;
+    let pid = processId(front);
+    let path = imagePath(pid);
+    // Store apps (Settings, Calculator…) are framed by ApplicationFrameHost; the app is a child window.
+    if (path && path.toLowerCase().endsWith(STORE_APP_HOST)) {
+      const core = Number(w.FindWindowExW(front, 0, 'Windows.UI.Core.CoreWindow', null));
+      const corePid = core ? processId(core) : 0;
+      const corePath = corePid ? imagePath(corePid) : null;
+      if (corePath) {
+        pid = corePid;
+        path = corePath;
+      }
+    }
+    return path ? { path, processId: pid } : null;
+  },
+
+  appDisplayName(path: string): string | null {
+    const handle = [0];
+    const size = w.GetFileVersionInfoSizeW(path, handle);
+    if (!size) return null;
+    const block = Buffer.alloc(size);
+    if (!w.GetFileVersionInfoW(path, 0, size, block)) return null;
+
+    // The first language the file lists, then English (US) as a fallback.
+    const languages: string[] = [];
+    const out: unknown[] = [null];
+    const length = [0];
+    if (w.VerQueryValueW(block, '\\VarFileInfo\\Translation', out, length) && out[0] && (length[0] ?? 0) >= 4) {
+      const [lang, codePage] = w.koffi.decode(out[0], 'uint16_t', 2) as number[];
+      languages.push(`${hex4(lang ?? 0)}${hex4(codePage ?? 0)}`);
+    }
+    languages.push('040904b0', '040904e4');
+
+    for (const language of languages) {
+      for (const field of ['FileDescription', 'ProductName']) {
+        const value = versionString(block, `\\StringFileInfo\\${language}\\${field}`);
+        if (value && value.length <= MAX_NAME_LENGTH) return value;
+      }
+    }
+    return null;
+  },
+
+  fullScreenActive(): boolean {
+    const state = [0];
+    if (w.SHQueryUserNotificationState(state) !== 0) return false;
+    const s = state[0];
+    return s === w.QUNS_BUSY || s === w.QUNS_RUNNING_D3D_FULL_SCREEN || s === w.QUNS_PRESENTATION_MODE;
   },
 
   placeBelow(overlay: WindowId, target: WindowId): boolean {

@@ -10,6 +10,13 @@ export interface ForegroundWindow {
   topmost: boolean;
 }
 
+/** The app that owns the front window, for time tracking. */
+export interface FrontApp {
+  /** Full path of its program file. Identifies the app. */
+  path: string;
+  processId: number;
+}
+
 export type BlurKind = 'blur' | 'acrylic';
 
 export interface Platform {
@@ -26,6 +33,12 @@ export interface Platform {
   windowUnderCursor(): ForegroundWindow | null;
   /** Brings `target` to the front of ordinary windows without activating it. False if the OS refused. */
   raise(target: WindowId): boolean;
+  /** The app in front, or null (nothing in front, or the OS won't say). Store apps resolve to the real app. */
+  frontApp(): FrontApp | null;
+  /** A program's display name ("Visual Studio Code"), or null if it has none. */
+  appDisplayName(path: string): string | null;
+  /** True while a full-screen app, game, video or presentation is in front. */
+  fullScreenActive(): boolean;
   /** Puts `overlay` directly below `target` without activating it. False if the OS refused. */
   placeBelow(overlay: WindowId, target: WindowId): boolean;
   /** Turns on a blur behind `overlay`. False if the OS refused. */

@@ -41,6 +41,37 @@ export interface FocusChange {
   display?: { id: number; exempt: boolean };
 }
 
+/** Minutes without input after which time stops counting. */
+export type IdleMinutes = 2 | 5 | 10 | 15;
+
+/** counting: an app is being timed. away: idle or locked. paused: nothing known in front. */
+export type TimeStatus = 'off' | 'counting' | 'away' | 'paused';
+
+export interface TimeState {
+  enabled: boolean;
+  idleMinutes: IdleMinutes;
+  status: TimeStatus;
+  /** The app being timed right now, when counting. */
+  current: string | null;
+  /** False on an OS where MySpace can't see the front app yet. */
+  available: boolean;
+}
+
+export interface TimeChange {
+  enabled?: boolean;
+  idleMinutes?: IdleMinutes;
+}
+
+export interface TimeReport {
+  /** The days asked for, "YYYY-MM-DD", inclusive. */
+  from: string;
+  to: string;
+  /** Only days with time, in order. Each day's apps are sorted, most time first. */
+  days: { day: string; totalMs: number; apps: { id: number; ms: number }[] }[];
+  /** Every app that appears in `days`. */
+  apps: { id: number; name: string }[];
+}
+
 export type RestoreMode = 'auto' | 'manual';
 export type CardPlacement = 'all' | 'main';
 
@@ -81,6 +112,12 @@ export const IpcChannel = {
   setTheme: 'app:theme',
   revealSettings: 'app:reveal-settings',
   previewPrivacy: 'onlooker:preview',
+  getTimeState: 'time:get',
+  setTime: 'time:set',
+  timeChanged: 'time:changed',
+  getTimeReport: 'time:report',
+  getAppIcons: 'time:icons',
+  clearTimeHistory: 'time:clear',
   getFocusState: 'focus:get',
   setFocus: 'focus:set',
   focusChanged: 'focus:changed',
@@ -103,6 +140,15 @@ export interface MySpaceApi {
   onOnlookerChanged(listener: (state: OnlookerState) => void): () => void;
   /** Shows the privacy cover and card for a few seconds, without a second face. */
   previewPrivacyScreen(): Promise<void>;
+  getTimeState(): Promise<TimeState>;
+  setTime(change: TimeChange): Promise<TimeState>;
+  onTimeChanged(listener: (state: TimeState) => void): () => void;
+  /** Time per app for days `from`…`to` ("YYYY-MM-DD", inclusive, at most a year). */
+  getTimeReport(from: string, to: string): Promise<TimeReport>;
+  /** App icons as data URLs, by app id. Apps without an icon are left out. */
+  getAppIcons(ids: number[]): Promise<Record<number, string>>;
+  /** Deletes all time tracking history. Cannot be undone. */
+  clearTimeHistory(): Promise<void>;
   getAppInfo(): Promise<AppInfo>;
   setTheme(theme: Theme): Promise<AppInfo>;
   /** Opens File Explorer at the settings file. */

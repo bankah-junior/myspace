@@ -9,6 +9,9 @@ export const unsupportedPlatform: Platform = {
   foregroundWindow: () => null,
   windowUnderCursor: () => null,
   raise: () => false,
+  frontApp: () => null,
+  appDisplayName: () => null,
+  fullScreenActive: () => false,
   placeBelow: () => false,
   setBlur: () => false,
 };

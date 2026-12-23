@@ -40,6 +40,42 @@ export const GetAncestor = user32.func('intptr_t __stdcall GetAncestor(intptr_t 
   flags: number,
 ) => number;
 
+export const FindWindowExW = user32.func(
+  'intptr_t __stdcall FindWindowExW(intptr_t hWndParent, intptr_t hWndChildAfter, const char16_t *lpszClass, const char16_t *lpszWindow)',
+) as (parent: number, after: number, className: string | null, title: string | null) => number;
+
+const kernel32 = koffi.load('kernel32.dll');
+
+export const OpenProcess = kernel32.func(
+  'intptr_t __stdcall OpenProcess(uint32_t dwDesiredAccess, int bInheritHandle, uint32_t dwProcessId)',
+) as (access: number, inherit: number, pid: number) => number;
+
+export const QueryFullProcessImageNameW = kernel32.func(
+  'int __stdcall QueryFullProcessImageNameW(intptr_t hProcess, uint32_t dwFlags, _Out_ void *lpExeName, _Inout_ uint32_t *lpdwSize)',
+) as (process: number, flags: number, out: Buffer, size: number[]) => number;
+
+export const CloseHandle = kernel32.func('int __stdcall CloseHandle(intptr_t hObject)') as (handle: number) => number;
+
+const version = koffi.load('version.dll');
+
+export const GetFileVersionInfoSizeW = version.func(
+  'uint32_t __stdcall GetFileVersionInfoSizeW(const char16_t *lptstrFilename, _Out_ uint32_t *lpdwHandle)',
+) as (file: string, handle: number[]) => number;
+
+export const GetFileVersionInfoW = version.func(
+  'int __stdcall GetFileVersionInfoW(const char16_t *lptstrFilename, uint32_t dwHandle, uint32_t dwLen, _Out_ void *lpData)',
+) as (file: string, handle: number, length: number, data: Buffer) => number;
+
+export const VerQueryValueW = version.func(
+  'int __stdcall VerQueryValueW(void *pBlock, const char16_t *lpSubBlock, _Out_ void **lplpBuffer, _Out_ uint32_t *puLen)',
+) as (block: Buffer, subBlock: string, out: unknown[], length: number[]) => number;
+
+const shell32 = koffi.load('shell32.dll');
+
+export const SHQueryUserNotificationState = shell32.func(
+  'int32_t __stdcall SHQueryUserNotificationState(_Out_ int32_t *pquns)',
+) as (state: number[]) => number;
+
 // Undocumented, but the only blur Windows 11 21H2 offers to an arbitrary window (ADR-003).
 export const ACCENT_POLICY = koffi.struct('ACCENT_POLICY', {
   AccentState: 'int',
@@ -61,6 +97,10 @@ export const SetWindowCompositionAttribute = user32.func(
 export const SWP_NOSIZE = 0x1;
 export const SWP_NOMOVE = 0x2;
 export const SWP_NOACTIVATE = 0x10;
+export const PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
+export const QUNS_BUSY = 2; // a full-screen app
+export const QUNS_RUNNING_D3D_FULL_SCREEN = 3; // a full-screen game or video
+export const QUNS_PRESENTATION_MODE = 4;
 export const HWND_TOPMOST = -1;
 export const HWND_NOTOPMOST = -2;
 export const GA_ROOTOWNER = 3;

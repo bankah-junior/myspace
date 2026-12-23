@@ -35,15 +35,20 @@ Each feature: what the user gets, how it behaves, and what it needs from the ope
 
 ## F3 — Time tracking
 
-**User gets:** time spent per app (and, later, per website), shown per day and week.
+**User gets:** time spent per app (and, later, per website): today, this week, and the apps used most. Off until the user turns it on.
 
-**Behaviour**
+**Behaviour** (rules in `src/core/timeTracking.ts`, sampling in `src/main/timeTracker.ts`)
 
-- Samples the foreground window's process every second; groups consecutive samples into sessions.
-- Idle time (no input for N minutes) is not counted.
-- Stored in a local SQLite database; nothing leaves the machine.
+- Samples the front app once a second; consecutive samples of the same app form one session.
+- **Away time isn't counted.** After the idle limit with no input (2, 5, 10 or 15 minutes; default 5), the session is cut back to the last input, so the wait isn't counted either. A locked screen counts as away at once. A full-screen app (film, game, presentation) never counts as idle.
+- A gap in the samples (sleep, a hang) ends the session at the last sample; sessions never cross midnight.
+- Store apps resolve to the real app, not ApplicationFrameHost. Names come from the program's version information ("Visual Studio Code"), else its file name.
+- Stored in `activity.db` (SQLite), only program paths, names and times; never window titles or screen contents. The session still running is saved every 15 s and on quit. Kept until the user clears it.
+- Keeps running when the window is closed: MySpace stays in the tray (see the app shell below).
 
-**Needs from the OS (Windows):** `GetForegroundWindow`, `GetWindowThreadProcessId`, the process image path, and `GetLastInputInfo` for idle.
+**Needs from the OS (Windows):** `GetForegroundWindow`, `GetWindowThreadProcessId`, `QueryFullProcessImageNameW`, version information (`GetFileVersionInfoW`), `SHQueryUserNotificationState` for full screen, and Electron's `powerMonitor` for idle time and the lock screen.
+
+**App shell:** closing the window hides MySpace to the tray (a one-time note says so); the tray icon opens the window, and its menu switches focus blur, the onlooker guard and time tracking, or quits. Launching MySpace again opens the running copy.
 
 ## F4 — 20-20-20 eye breaks
 

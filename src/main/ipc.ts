@@ -7,7 +7,11 @@ import {
   type FocusChange,
   type FollowMode,
   type FocusState,
+  type IdleMinutes,
+  type TimeChange,
   type OnlookerChange,
+  type OnlookerState,
+  type TimeState,
   type OverlayMode,
   type RestoreMode,
   type Theme,
@@ -17,6 +21,9 @@ import { describeDisplays, displayKey } from './displays';
 import type { OnlookerGuard } from './onlooker';
 import type { FocusOverlay } from './overlay';
 import type { SettingsStore } from './settingsStore';
+import type { ActivityStore } from './activityStore';
+import type { TimeTracker } from './timeTracker';
+import { IDLE_MINUTES } from '../core/timeTracking';
 
 const MODES: readonly OverlayMode[] = ['blur', 'dim'];
 const FOLLOWS: readonly FollowMode[] = ['click', 'hover'];
@@ -81,7 +88,17 @@ function parseOnlookerChange(value: unknown): OnlookerChange {
 }
 
 /** Focus blur: starts from the saved settings and saves every change. */
-export function registerFocusIpc(platform: Platform, overlay: FocusOverlay, store: SettingsStore): void {
+/** Applies a change exactly as the UI does (saved, shown everywhere), for the tray. */
+export interface Controller<Change, State> {
+  apply(change: Change): State;
+  state(): State;
+}
+
+export function registerFocusIpc(
+  platform: Platform,
+  overlay: FocusOverlay,
+  store: SettingsStore,
+): Controller<FocusChange, FocusState> {
   const saved = store.settings.focus;
   let enabled = saved.enabled;
   let mode: OverlayMode = saved.mode === 'blur' && !platform.supportsBlur ? 'dim' : saved.mode;
@@ -110,9 +127,7 @@ export function registerFocusIpc(platform: Platform, overlay: FocusOverlay, stor
 
   ipcMain.handle(IpcChannel.getFocusState, () => state());
 
-  ipcMain.handle(IpcChannel.setFocus, (_event, raw: unknown) => {
-    const change = parseFocusChange(raw);
-
+  const apply = (change: FocusChange): FocusState => {
     if (change.display) {
       const display = screen.getAllDisplays().find((d) => d.id === change.display?.id);
       if (!display) throw new Error('that screen is no longer connected');
@@ -140,15 +155,20 @@ export function registerFocusIpc(platform: Platform, overlay: FocusOverlay, stor
     });
     notify();
     return state();
-  });
+  };
+
+  ipcMain.handle(IpcChannel.setFocus, (_event, raw: unknown) => apply(parseFocusChange(raw)));
+  return { apply, state };
 }
 
 /** Onlooker guard: the guard is created from saved settings; this saves every change. */
-export function registerOnlookerIpc(guard: OnlookerGuard, store: SettingsStore): void {
+export function registerOnlookerIpc(
+  guard: OnlookerGuard,
+  store: SettingsStore,
+): Controller<OnlookerChange, OnlookerState> {
   ipcMain.handle(IpcChannel.getOnlookerState, () => guard.state);
 
-  ipcMain.handle(IpcChannel.setOnlooker, (_event, raw: unknown) => {
-    const change = parseOnlookerChange(raw);
+  const apply = (change: OnlookerChange): OnlookerState => {
     if (change.restore) guard.setRestore(change.restore);
     if (change.cardPlacement) guard.setCardPlacement(change.cardPlacement);
     if (change.enabled !== undefined) guard.setEnabled(change.enabled);
@@ -161,9 +181,91 @@ export function registerOnlookerIpc(guard: OnlookerGuard, store: SettingsStore):
     });
     broadcast(IpcChannel.onlookerChanged, guard.state);
     return guard.state;
+  };
+
+  ipcMain.handle(IpcChannel.setOnlooker, (_event, raw: unknown) => apply(parseOnlookerChange(raw)));
+  ipcMain.handle(IpcChannel.previewPrivacy, () => guard.preview());
+  return { apply, state: () => guard.state };
+}
+
+function parseTimeChange(value: unknown): TimeChange {
+  const v = asObject(value, 'time tracking change');
+  const change: TimeChange = {};
+  if (v.enabled !== undefined) {
+    if (typeof v.enabled !== 'boolean') throw new Error('enabled must be a boolean');
+    change.enabled = v.enabled;
+  }
+  if (v.idleMinutes !== undefined) {
+    if (!IDLE_MINUTES.includes(v.idleMinutes as IdleMinutes)) throw new Error('unknown idle limit');
+    change.idleMinutes = v.idleMinutes as IdleMinutes;
+  }
+  return change;
+}
+
+const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
+const MAX_REPORT_DAYS = 366;
+
+function parseDayRange(from: unknown, to: unknown): [string, string] {
+  if (typeof from !== 'string' || typeof to !== 'string' || !DAY_KEY.test(from) || !DAY_KEY.test(to)) {
+    throw new Error('days must be "YYYY-MM-DD"');
+  }
+  const span = (Date.parse(to) - Date.parse(from)) / 86_400_000;
+  if (!(span >= 0 && span < MAX_REPORT_DAYS)) throw new Error('at most a year, from before to');
+  return [from, to];
+}
+
+/** Time tracking: starts from saved settings; saves every change; serves reports and app icons. */
+export function registerTimeIpc(
+  tracker: TimeTracker,
+  activity: ActivityStore,
+  store: SettingsStore,
+): Controller<TimeChange, TimeState> {
+  const icons = new Map<number, string | null>();
+
+  ipcMain.handle(IpcChannel.getTimeState, () => tracker.snapshot);
+
+  const apply = (change: TimeChange): TimeState => {
+    if (change.idleMinutes) tracker.setIdleMinutes(change.idleMinutes);
+    if (change.enabled !== undefined) tracker.setEnabled(change.enabled);
+    store.update((s) => {
+      s.tracking = { enabled: tracker.snapshot.enabled, idleMinutes: tracker.snapshot.idleMinutes };
+    });
+    broadcast(IpcChannel.timeChanged, tracker.snapshot);
+    return tracker.snapshot;
+  };
+
+  ipcMain.handle(IpcChannel.setTime, (_event, raw: unknown) => apply(parseTimeChange(raw)));
+
+  ipcMain.handle(IpcChannel.getTimeReport, (_event, from: unknown, to: unknown) => {
+    const [f, t] = parseDayRange(from, to);
+    tracker.saveOpen(); // include the session still running, up to now
+    return activity.report(f, t);
   });
 
-  ipcMain.handle(IpcChannel.previewPrivacy, () => guard.preview());
+  ipcMain.handle(IpcChannel.getAppIcons, async (_event, ids: unknown) => {
+    if (!Array.isArray(ids) || ids.length > 200 || !ids.every((id) => Number.isInteger(id))) {
+      throw new Error('ids must be a list of app ids');
+    }
+    const result: Record<number, string> = {};
+    for (const id of ids as number[]) {
+      if (!icons.has(id)) {
+        const path = activity.pathOf(id);
+        const icon = path ? await app.getFileIcon(path, { size: 'normal' }).catch(() => null) : null;
+        icons.set(id, icon && !icon.isEmpty() ? icon.toDataURL() : null);
+      }
+      const icon = icons.get(id);
+      if (icon) result[id] = icon;
+    }
+    return result;
+  });
+
+  ipcMain.handle(IpcChannel.clearTimeHistory, () => {
+    activity.clear();
+    icons.clear();
+    tracker.restart();
+  });
+
+  return { apply, state: () => tracker.snapshot };
 }
 
 /** App-wide: version, theme, where settings live. `onTheme` lets windows restyle their title bar. */

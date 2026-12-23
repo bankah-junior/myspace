@@ -2,13 +2,15 @@ import { Dot, Switch } from '../components/controls';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { ScreenMap } from '../components/ScreenMap';
-import type { useFocus, useOnlooker } from '../hooks';
+import { useWeekReport, type useFocus, type useOnlooker, type useTime } from '../hooks';
+import { appTotals, formatDuration } from '../timeFormat';
 import type { PageId } from '../nav';
 import { UPCOMING, UPCOMING_ORDER } from './upcoming';
 
 interface Props {
   focus: ReturnType<typeof useFocus>;
   guard: ReturnType<typeof useOnlooker>;
+  time: ReturnType<typeof useTime>;
   onNavigate: (page: PageId) => void;
 }
 
@@ -20,13 +22,26 @@ function greeting(now: Date): string {
   return 'Good evening';
 }
 
-export function OverviewPage({ focus, guard, onNavigate }: Props): React.JSX.Element {
+/** "a", "a and b", "a, b and c". */
+function listOf(items: string[]): string {
+  return items.length < 2 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+}
+
+export function OverviewPage({ focus, guard, time, onNavigate }: Props): React.JSX.Element {
   const now = new Date();
   const f = focus.focus;
   const g = guard.guard;
+  const t = time.time;
+  const { week } = useWeekReport(t);
+  const today = week ? appTotals(week.report, [week.today]) : [];
+  const todayMs = today.reduce((sum, a) => sum + a.ms, 0);
   const date = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
 
-  const protections = [f?.enabled, g?.enabled].filter(Boolean).length;
+  const running = [
+    f?.enabled && 'focus blur',
+    g?.enabled && 'the onlooker guard',
+    t?.enabled && 'time tracking',
+  ].filter((x): x is string => Boolean(x));
 
   return (
     <div className="page">
@@ -34,11 +49,9 @@ export function OverviewPage({ focus, guard, onNavigate }: Props): React.JSX.Ele
         eyebrow={date}
         title={greeting(now)}
         subtitle={
-          protections === 0
+          running.length === 0
             ? 'Nothing is running yet. Pick what you need for this session.'
-            : protections === 2
-              ? 'You’re fully covered: focus blur and onlooker guard are both on.'
-              : 'One protection is on.'
+            : `Running now: ${listOf(running)}.`
         }
       />
 
@@ -98,6 +111,44 @@ export function OverviewPage({ focus, guard, onNavigate }: Props): React.JSX.Ele
           </button>
         </section>
       </div>
+
+      <section className={`tile tile-wide ${t?.enabled ? 'tile-on tile-live' : ''}`}>
+        <div className="tile-top">
+          <span className="tile-icon">
+            <Icon name="chart" size={20} />
+          </span>
+          <Switch
+            label="Time tracking"
+            checked={t?.enabled ?? false}
+            disabled={!t?.available}
+            onChange={(on) => time.setTime({ enabled: on })}
+          />
+        </div>
+        <div className="tile-wide-body">
+          <div>
+            <h3>Time tracking</h3>
+            <p className="muted status-line">
+              {t?.enabled ? (
+                <>
+                  <Dot tone={t.status === 'counting' ? 'live' : 'off'} />
+                  {t.status === 'counting' ? `Counting time in ${t.current ?? 'this app'}` : 'Paused while you’re away'}
+                </>
+              ) : (
+                'See where your day goes, app by app.'
+              )}
+            </p>
+          </div>
+          {todayMs > 0 && (
+            <div className="tile-figure">
+              <span className="time-stat-value">{formatDuration(todayMs)}</span>
+              <span className="muted small">today{today[0] ? ` · most in ${today[0].name}` : ''}</span>
+            </div>
+          )}
+        </div>
+        <button type="button" className="link" onClick={() => onNavigate('time')}>
+          Today and this week <Icon name="arrow" size={14} />
+        </button>
+      </section>
 
       {f && f.displays.length > 0 && (
         <section className="panel screens-glance">

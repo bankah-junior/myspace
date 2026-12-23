@@ -30,14 +30,14 @@ export function Switch({
   );
 }
 
-export interface SegmentOption<T extends string> {
+export interface SegmentOption<T extends string | number> {
   value: T;
   label: string;
   hint?: string;
   disabled?: boolean;
 }
 
-interface SegmentedProps<T extends string> {
+interface SegmentedProps<T extends string | number> {
   label: string;
   value: T | undefined;
   options: readonly SegmentOption<T>[];
@@ -45,7 +45,7 @@ interface SegmentedProps<T extends string> {
   disabled?: boolean;
 }
 
-export function Segmented<T extends string>({
+export function Segmented<T extends string | number>({
   label,
   value,
   options,

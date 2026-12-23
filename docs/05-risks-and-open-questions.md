@@ -18,9 +18,9 @@
 
 hosts file, local DNS filter, or browser extension? Trade-offs in [02 — F5](02-features.md#f5--website-blocking). Decide before M6, with a spike.
 
-### Q2 — SQLite library
+### Q2 — SQLite library (decided in M3)
 
-`better-sqlite3` (fast, native module, needs rebuild per Electron version) or Node's built-in `node:sqlite` (no native build; check it is stable in the Electron version used). Decide in M3.
+Node's built-in `node:sqlite`: Electron 45 ships Node 24.24, where it works without a flag or warning, and it needs no native build. `better-sqlite3` would need rebuilding for every Electron version. Revisit only if `node:sqlite` turns out too slow or changes its API.
 
 ### Q3 — How strict is blocking?
 

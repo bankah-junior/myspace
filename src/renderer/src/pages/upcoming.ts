@@ -1,7 +1,7 @@
 // What each upcoming feature will do, as planned in docs/02-features.md and docs/04-roadmap.md.
 import type { IconName } from '../components/Icon';
 
-export type UpcomingId = 'apps' | 'time' | 'eyes' | 'web';
+export type UpcomingId = 'apps' | 'eyes' | 'web';
 
 export interface Upcoming {
   id: UpcomingId;
@@ -27,20 +27,6 @@ export const UPCOMING: Record<UpcomingId, Upcoming> = {
       'A short notice explains what was blocked, never a silent kill.',
     ],
     goodToKnow: 'System apps and MySpace itself can never be blocked.',
-  },
-  time: {
-    id: 'time',
-    title: 'Time tracking',
-    icon: 'chart',
-    milestone: 'Milestone 3',
-    tagline: 'See where your day actually goes, app by app.',
-    will: [
-      'Counts time in the app you’re using, every second.',
-      'Leaves out idle time when you step away.',
-      'Today, this week and your top apps at a glance.',
-      'Stays on this computer. Nothing is uploaded.',
-    ],
-    goodToKnow: 'Only app names and times are recorded, never what’s on screen.',
   },
   eyes: {
     id: 'eyes',
@@ -72,4 +58,4 @@ export const UPCOMING: Record<UpcomingId, Upcoming> = {
   },
 };
 
-export const UPCOMING_ORDER: readonly UpcomingId[] = ['time', 'eyes', 'apps', 'web'];
+export const UPCOMING_ORDER: readonly UpcomingId[] = ['eyes', 'apps', 'web'];
