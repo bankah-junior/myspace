@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'"
+    />
+    <title>MySpace</title>
+  </head>
+  <body>
+    <main class="card" role="alertdialog" aria-labelledby="title" aria-describedby="detail">
+      <div class="icon" aria-hidden="true">👀</div>
+      <h1 id="title">Someone else may be looking at your screen</h1>
+      <p id="detail"></p>
+      <button id="show" type="button">Show my screen</button>
+    </main>
+    <script type="module" src="./card/card.ts"></script>
+  </body>
+</html>

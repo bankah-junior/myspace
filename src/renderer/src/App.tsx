@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { DisplayInfo, FocusChange, FocusState } from '../../shared/ipc';
+import { OnlookerCard } from './OnlookerCard';
 
 const UPCOMING = ['App blocking', 'Time tracking', '20-20-20 eye breaks', 'Website blocking'];
 
@@ -65,6 +66,8 @@ export function App(): React.JSX.Element {
         )}
         {error && <p className="error">{error}</p>}
       </section>
+
+      <OnlookerCard />
 
       <section className="card">
         <h2>Coming next</h2>

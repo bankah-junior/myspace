@@ -4,6 +4,9 @@ out/
 dist/
 *.tsbuildinfo
 
+# Copied from node_modules and assets/ by scripts/copy-assets.mjs
+src/renderer/public/
+
 # Logs
 *.log
 

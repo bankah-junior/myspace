@@ -71,6 +71,22 @@ Each feature: what the user gets, how it behaves, and what it needs from the ope
 
 Decision pending: see [risks and open questions](05-risks-and-open-questions.md#q1-website-blocking-mechanism).
 
+## F6 — Onlooker guard
+
+**User gets:** when someone else appears in the webcam, every screen is hidden at once, with a card saying "Someone else may be looking at your screen" and a **Show my screen** button.
+
+**Behaviour** ([ADR-006](adr/ADR-006-onlooker-guard.md))
+
+- Off by default. While on, a hidden window reads the camera at 320×240, about 4 frames a second, and counts faces on the device (MediaPipe BlazeFace). Frames are never saved or sent.
+- Two or more faces seen steadily for 1 s → every screen is covered by a blurred, tinted cover above all windows, the front window included, and exempt screens too. Clicks behind it are blocked.
+- **Bring the screen back:** automatically when fewer than two faces have been seen for 2 s (default), or only when the user chooses. **Show my screen** (or Esc) works in both modes; after it, the guard waits until the second face has gone before it can alert again.
+- **Card placement:** every screen (default) or the main screen only. Fixed message.
+- The UI shows the camera status and how many faces are in view; it explains a missing, blocked or busy camera.
+
+**Needs from the OS:** camera access for desktop apps (Windows Settings › Privacy & security › Camera), topmost windows, and the same blur as F1.
+
+**Known limits:** faces on posters, photos or videos count as people; the short-range model is tuned for faces within about 2 m; the camera LED stays on while the guard runs.
+
 ## Shared building blocks
 
 | Building block                      | Used by      |

@@ -9,6 +9,7 @@ A desktop app that helps one person stay focused and look after their eyes while
 3. **Time tracking** — how long is spent in each app, per day and week, recorded locally.
 4. **20-20-20 eye breaks** — every 20 minutes, a prompt to look at something 20 feet (6 m) away for 20 seconds.
 5. **Website blocking** — chosen domains are blocked during focus time.
+6. **Onlooker guard** — when someone else appears in the webcam, every screen is hidden until they've gone.
 
 ## Who it is for
 

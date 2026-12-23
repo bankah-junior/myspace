@@ -19,7 +19,7 @@ Milestones in order. Each ends with something that runs. Platform order: Windows
 ## M2 — Settings and storage
 
 - Settings file with schema validation and migrations
-- Save choices that reset on restart today: blur/dim mode, exempt screens
+- Save choices that reset on restart today: blur/dim mode, exempt screens, onlooker guard on/off, restore mode, card placement
 - Main window: settings screen (blur mode, strength, tint, displays)
 - Start with Windows (optional)
 

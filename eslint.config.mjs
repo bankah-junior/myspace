@@ -4,11 +4,11 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 
 export default tseslint.config(
-  { ignores: ['out/**', 'dist/**', 'node_modules/**', 'spikes/**'] },
+  { ignores: ['out/**', 'dist/**', 'node_modules/**', 'spikes/**', 'src/renderer/public/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ['src/main/**', 'src/preload/**', 'src/platform/**', 'src/core/**', '*.config.*'],
+    files: ['src/main/**', 'src/preload/**', 'src/platform/**', 'src/core/**', 'scripts/**', '*.config.*'],
     languageOptions: { globals: globals.node },
   },
   {

@@ -10,8 +10,12 @@
     "node": ">=24"
   },
   "scripts": {
+    "assets": "node scripts/copy-assets.mjs",
+    "predev": "npm run assets",
     "dev": "electron-vite dev",
+    "prebuild": "npm run assets",
     "build": "npm run typecheck && electron-vite build",
+    "prestart": "npm run assets",
     "start": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "lint": "eslint .",
@@ -22,6 +26,7 @@
     "check": "npm run typecheck && npm run lint && npm run format:check && npm test"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "^1.5.0",
     "koffi": "^3.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

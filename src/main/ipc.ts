@@ -1,11 +1,59 @@
 import { BrowserWindow, ipcMain, screen } from 'electron';
 import { withExemption, type DisplayKey } from '../core/displays';
-import { IpcChannel, type FocusChange, type FocusState, type OverlayMode } from '../shared/ipc';
+import {
+  IpcChannel,
+  type CardPlacement,
+  type FocusChange,
+  type FocusState,
+  type OnlookerChange,
+  type OverlayMode,
+  type RestoreMode,
+} from '../shared/ipc';
 import type { Platform } from '../platform';
 import { describeDisplays, displayKey } from './displays';
+import type { OnlookerGuard } from './onlooker';
 import type { FocusOverlay } from './overlay';
 
 const MODES: readonly OverlayMode[] = ['blur', 'dim'];
+const RESTORES: readonly RestoreMode[] = ['auto', 'manual'];
+const PLACEMENTS: readonly CardPlacement[] = ['all', 'main'];
+
+function parseOnlookerChange(value: unknown): OnlookerChange {
+  if (typeof value !== 'object' || value === null) throw new Error('invalid onlooker change');
+  const v = value as Record<string, unknown>;
+  const change: OnlookerChange = {};
+  if (v.enabled !== undefined) {
+    if (typeof v.enabled !== 'boolean') throw new Error('enabled must be a boolean');
+    change.enabled = v.enabled;
+  }
+  if (v.restore !== undefined) {
+    if (!RESTORES.includes(v.restore as RestoreMode)) throw new Error('unknown restore mode');
+    change.restore = v.restore as RestoreMode;
+  }
+  if (v.cardPlacement !== undefined) {
+    if (!PLACEMENTS.includes(v.cardPlacement as CardPlacement)) throw new Error('unknown card placement');
+    change.cardPlacement = v.cardPlacement as CardPlacement;
+  }
+  return change;
+}
+
+export function broadcast(channel: string, value: unknown): void {
+  for (const w of BrowserWindow.getAllWindows()) {
+    if (!w.isDestroyed()) w.webContents.send(channel, value);
+  }
+}
+
+export function registerOnlookerIpc(guard: OnlookerGuard): void {
+  ipcMain.handle(IpcChannel.getOnlookerState, () => guard.state);
+  ipcMain.handle(IpcChannel.setOnlooker, (_event, raw: unknown) => {
+    const change = parseOnlookerChange(raw);
+    if (change.restore) guard.setRestore(change.restore);
+    if (change.cardPlacement) guard.setCardPlacement(change.cardPlacement);
+    if (change.enabled !== undefined) guard.setEnabled(change.enabled);
+    broadcast(IpcChannel.onlookerChanged, guard.state);
+    return guard.state;
+  });
+}
 
 /** Never trust what the renderer sends: check its shape before using it. */
 function parseChange(value: unknown): FocusChange {
@@ -44,15 +92,12 @@ export function registerIpc(platform: Platform, overlay: FocusOverlay): void {
     displays: describeDisplays(exempt),
   });
 
-  const broadcast = (): void => {
-    const current = state();
-    for (const w of BrowserWindow.getAllWindows()) w.webContents.send(IpcChannel.focusChanged, current);
-  };
+  const notify = (): void => broadcast(IpcChannel.focusChanged, state());
 
   // Keep the screen list in the UI current as monitors come and go.
-  screen.on('display-added', broadcast);
-  screen.on('display-removed', broadcast);
-  screen.on('display-metrics-changed', broadcast);
+  screen.on('display-added', notify);
+  screen.on('display-removed', notify);
+  screen.on('display-metrics-changed', notify);
 
   ipcMain.handle(IpcChannel.getFocusState, () => state());
 
@@ -76,7 +121,7 @@ export function registerIpc(platform: Platform, overlay: FocusOverlay): void {
       mode = overlay.start(mode);
     }
 
-    broadcast();
+    notify();
     return state();
   });
 }
