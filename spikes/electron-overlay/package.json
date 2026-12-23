@@ -1,0 +1,20 @@
+{
+  "name": "electron-focus-spike",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Throwaway test: can Electron blur or dim everything but the window in front, on Windows 11 21H2?",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron . dim",
+    "dim": "electron . dim",
+    "acrylic": "electron . acrylic",
+    "blur": "electron . blur",
+    "material": "electron . material"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2"
+  },
+  "dependencies": {
+    "koffi": "^3.5.1"
+  }
+}

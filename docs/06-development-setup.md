@@ -1,0 +1,43 @@
+# 06 — Development setup
+
+## Install once (global)
+
+| Tool                | Version               | Why                                              |
+| ------------------- | --------------------- | ------------------------------------------------ |
+| Node.js             | 24 LTS (see `.nvmrc`) | Runs the build tools and Electron's main process |
+| npm                 | comes with Node       | Package manager                                  |
+| Git                 | latest                | Version control                                  |
+| VS Code (suggested) | latest                | Editor; recommended extensions: ESLint, Prettier |
+
+No C++ compiler is needed: OS calls go through koffi, which ships prebuilt binaries.
+
+## Install per project
+
+```powershell
+npm install
+```
+
+## Commands
+
+| Command             | What it does                                     |
+| ------------------- | ------------------------------------------------ |
+| `npm run dev`       | Starts the app with hot reload for the UI        |
+| `npm run build`     | Type-checks and builds into `out/`               |
+| `npm start`         | Runs the built app from `out/`                   |
+| `npm test`          | Unit tests (Vitest)                              |
+| `npm run lint`      | ESLint                                           |
+| `npm run format`    | Prettier, rewrites files                         |
+| `npm run typecheck` | TypeScript only, no build                        |
+| `npm run check`     | typecheck + lint + test: run before every commit |
+
+## Conventions
+
+- **TypeScript strict**, no `any` without a comment saying why.
+- **Tests** sit next to the code: `breakTimer.ts` → `breakTimer.test.ts`. `core/` has tests for every rule.
+- **Commits:** small, one change each, imperative subject (`Add idle detector`).
+- **Branches:** `main` always builds; work on `feature/<name>` branches.
+- **Docs:** a decision that is hard to undo gets an ADR before the code.
+
+## Spikes
+
+Spikes in `spikes/` are standalone (own `package.json`). Run them from their folder; see each `RESULT.md`.

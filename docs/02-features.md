@@ -1,0 +1,81 @@
+# 02 — Features
+
+Each feature: what the user gets, how it behaves, and what it needs from the operating system. "Windows" notes describe the first target; Linux and macOS notes are expectations to verify.
+
+## F1 — Focus blur
+
+**User gets:** everything except the front window is blurred or dimmed, on every display.
+
+**Behaviour**
+
+- One click-through, never-activated overlay per display, kept directly below the foreground window in the z-order.
+- Follows the front window as it changes; re-places 40 ms after each change, plus a 1 s safety re-place.
+- Hides when the desktop is in front; keeps the previous target when the taskbar, Start or another shell surface is in front.
+- Modes: **blur** (when available) and **dim** (always available). Falls back to dim automatically.
+
+**Needs from the OS (Windows):** `GetForegroundWindow` or WinEvent hooks, `SetWindowPos` below a foreign window, and on 21H2 the undocumented accent-policy blur ([ADR-003](adr/ADR-003-windows-blur-accent-policy-with-dim-fallback.md)). Proven in [the overlay spike](../spikes/electron-overlay/RESULT.md).
+
+**Known limits:** an elevated (admin) window in front can't have the overlay placed under it (UIPI); the blur may lag while dragging; Transparency effects off or Battery Saver on may disable blur.
+
+## F2 — App control (block list / allow list)
+
+**User gets:** during focus time, either listed apps can't be used (block list), or only listed apps can be used (allow list).
+
+**Behaviour**
+
+- Detects when a blocked app starts or comes to the front.
+- Default action: minimise or hide it and show a short notice. Optional stricter action: close the process.
+- The app's own windows, the shell and system processes are never blocked.
+
+**Needs from the OS (Windows):** process start notification (WMI `Win32_ProcessStartTrace` needs admin; polling the process list does not), foreground tracking (shared with F1 and F3), and permission to end processes the user owns.
+
+## F3 — Time tracking
+
+**User gets:** time spent per app (and, later, per website), shown per day and week.
+
+**Behaviour**
+
+- Samples the foreground window's process every second; groups consecutive samples into sessions.
+- Idle time (no input for N minutes) is not counted.
+- Stored in a local SQLite database; nothing leaves the machine.
+
+**Needs from the OS (Windows):** `GetForegroundWindow`, `GetWindowThreadProcessId`, the process image path, and `GetLastInputInfo` for idle.
+
+## F4 — 20-20-20 eye breaks
+
+**User gets:** every 20 minutes of active use, a gentle prompt to look away for 20 seconds.
+
+**Behaviour**
+
+- Counts active time only (idle resets or pauses the timer).
+- Prompt styles: notification, or a soft full-screen overlay with a 20 s countdown.
+- Snooze and skip, with limits; pauses during full-screen video, presentations and calls.
+
+**Needs from the OS:** a timer, notifications, idle detection. No special permissions.
+
+## F5 — Website blocking
+
+**User gets:** chosen domains are unreachable during focus time, in every browser.
+
+**Behaviour**
+
+- Block list of domains (subdomains included), switched on and off with focus time.
+- A blocked site shows the browser's own "can't reach" page (first version).
+
+**Needs from the OS:** this is the hardest feature. Options, all needing admin rights at least once:
+
+- **hosts file** (simplest; needs elevation for each change; browsers using DNS-over-HTTPS can bypass it),
+- **local DNS filter** (needs a privileged service),
+- **browser extension** (no admin; one per browser; easy to disable).
+
+Decision pending: see [risks and open questions](05-risks-and-open-questions.md#q1-website-blocking-mechanism).
+
+## Shared building blocks
+
+| Building block                      | Used by      |
+| ----------------------------------- | ------------ |
+| Foreground window tracker           | F1, F2, F3   |
+| Focus session (on/off, schedule)    | F1, F2, F5   |
+| Idle detector                       | F3, F4       |
+| Settings store                      | all          |
+| Privileged helper (Windows service) | F5, maybe F2 |
