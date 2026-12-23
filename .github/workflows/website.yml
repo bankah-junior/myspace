@@ -1,0 +1,56 @@
+# The website (website/): checked on every change, deployed to Netlify from main.
+# Deploying needs two repository secrets: NETLIFY_AUTH_TOKEN and NETLIFY_SITE_ID. Without them the
+# deploy step is skipped (connecting the repository in Netlify's own settings works too).
+name: Website
+
+on:
+  push:
+    branches: [main]
+    paths: ['website/**', '.github/workflows/website.yml']
+  pull_request:
+    paths: ['website/**', '.github/workflows/website.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: HTML is valid
+        run: npx --yes html-validate@9 "website/**/*.html"
+      - name: Links work
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: --offline --no-progress --root-dir "${{ github.workspace }}/website" "website/**/*.html"
+          fail: true
+
+  deploy:
+    name: Deploy
+    needs: check
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: website
+      url: https://test-myspace.netlify.app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Deploy to Netlify
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+        run: |
+          if [ -z "$NETLIFY_AUTH_TOKEN" ] || [ -z "$NETLIFY_SITE_ID" ]; then
+            echo "::notice::No Netlify secrets: skipping the deploy."
+            exit 0
+          fi
+          npx --yes netlify-cli@17 deploy --dir website --prod --message "${{ github.sha }}"

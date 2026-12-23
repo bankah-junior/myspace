@@ -23,4 +23,3 @@ Everything about what MySpace is, how it is built, and why. Code lives in `src/`
 - One topic per file, numbered in reading order. Keep files current rather than adding new ones that contradict them.
 - A decision that is hard to reverse gets an ADR (copy [ADR-000-template.md](adr/ADR-000-template.md)). Don't edit an accepted ADR's decision: write a new one that supersedes it.
 - Facts found by testing go in the spike's `RESULT.md`, then are summarised where they matter.
-- Reference material: [Focal](https://github.com/ellaboevans/focal) (MIT) is a working native implementation of the blur feature. Its `docs/` and ADRs are worth reading before changing the overlay.

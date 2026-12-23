@@ -20,3 +20,6 @@ Thumbs.db
 # Local environment
 .env
 .env.*
+
+# Video frames and segments (marketing/video)
+marketing/video/build/

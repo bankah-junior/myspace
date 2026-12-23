@@ -10,8 +10,8 @@ MySpace is a full app (dashboard, lists, charts, settings) with OS-level feature
 ## Options considered
 
 1. **Electron** — one language (TypeScript) for everything; huge ecosystem; OS calls through FFI (koffi). Heavier: bundles Chromium and Node (~100+ MB install, more memory).
-2. **Tauri 2** — web UI with a Rust core; small and light; can reuse Focal's Rust Windows code. Requires learning Rust for every OS feature.
-3. **Native Rust (Focal's approach)** — lightest and closest to the OS; slowest way to build a full UI, and the steepest learning curve.
+2. **Tauri 2** — web UI with a Rust core; small and light. Requires learning Rust for every OS feature.
+3. **Native Rust** — lightest and closest to the OS; slowest way to build a full UI, and the steepest learning curve.
 
 ## Decision
 
@@ -26,4 +26,4 @@ Electron. It lets one developer build the whole app in one language now. [The ov
 ## Revisit when
 
 - Idle memory or CPU is unacceptable after optimisation, or
-- an OS feature can't be reached through koffi. Then move that part (or the whole core) to Tauri/Rust, reusing Focal's code.
+- an OS feature can't be reached through koffi. Then move that part (or the whole core) to Tauri/Rust.

@@ -1,0 +1,7 @@
+# Netlify: the website is plain files in website/, with no build step. Headers and redirects are in
+# website/_headers and website/_redirects. Deploys run from the Website workflow, or from Netlify's own
+# Git connection using these settings.
+[build]
+  base = "website"
+  publish = "."
+  command = "echo 'No build step'"

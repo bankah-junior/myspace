@@ -1,0 +1,60 @@
+name: Bug report
+description: Something in MySpace doesn't work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting. Please check the [open issues](https://github.com/bankah-junior/myspace/issues) first. For a security problem, use [private reporting](https://github.com/bankah-junior/myspace/security/advisories/new) instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Turn on focus blur
+        2. Drag a window to the second screen
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: feature
+    attributes:
+      label: Feature
+      options:
+        - Focus blur
+        - Onlooker guard
+        - App blocking
+        - Website blocking
+        - Time tracking
+        - Eye breaks
+        - Settings, tray or window
+        - Install or update
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: MySpace version
+      description: Shown at the bottom of the sidebar.
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: Windows 11 23H2, 2 screens, 150% scaling
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or anything else
+      description: Please blur anything private before attaching it.

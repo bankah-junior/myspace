@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy · MySpace</title>
+    <meta
+      name="description"
+      content="What MySpace and this website collect: nothing. The app makes no network requests, and the site uses no cookies or trackers."
+    />
+    <link rel="canonical" href="https://test-myspace.netlify.app/privacy.html" />
+    <meta name="theme-color" content="#0d0f14" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="assets/logo.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="nav">
+      <a class="brand" href="index.html" aria-label="MySpace home">
+        <img src="assets/logo.svg" width="28" height="28" alt="" />
+        <span>MySpace</span>
+      </a>
+      <div class="nav-actions"><a class="button small" href="index.html#download">Download</a></div>
+    </header>
+    <main class="page">
+      <h1>Privacy</h1>
+      <p class="lead">Short version: MySpace collects nothing, and neither does this website.</p>
+
+      <h2>The app</h2>
+      <ul>
+        <li>
+          MySpace makes no network requests. It has no account, no cloud sync, no analytics and no crash reporting.
+        </li>
+        <li>
+          Your settings and, if you turn it on, your time-tracking history are stored in one folder on your computer
+          (<code>%APPDATA%\MySpace</code> on Windows). You can clear the history from the app, or delete the folder.
+        </li>
+        <li>
+          Time tracking stores app names, program paths and times. It never stores window titles or anything shown in a
+          window.
+        </li>
+        <li>
+          The onlooker guard reads camera frames in memory to count faces. Frames are never saved or sent, and the
+          camera is used only while the guard is on.
+        </li>
+        <li>
+          While websites are blocked, MySpace sets your user's proxy script so that blocked sites go to a small server
+          on your own computer that refuses them. Nothing is forwarded or logged, and the setting is removed when
+          blocking ends.
+        </li>
+      </ul>
+
+      <h2>This website</h2>
+      <ul>
+        <li>No cookies, no trackers, no analytics, and no fonts or scripts from other sites.</li>
+        <li>
+          The "Focus this page" switch remembers its setting in your browser's local storage. It never leaves your
+          browser.
+        </li>
+        <li>The site is hosted on Netlify, which keeps standard server logs. Downloads are served by GitHub.</li>
+      </ul>
+
+      <h2>Questions</h2>
+      <p>
+        Open an issue on <a href="https://github.com/bankah-junior/myspace/issues">GitHub</a>. The source of the app and
+        this site is public, so you can check all of the above yourself.
+      </p>
+    </main>
+    <footer class="footer">
+      <div class="footer-brand"><img src="assets/logo.svg" width="24" height="24" alt="" /><span>MySpace</span></div>
+      <nav aria-label="Footer">
+        <ul>
+          <li><a href="index.html">Home</a></li>
+          <li><a href="https://github.com/bankah-junior/myspace">GitHub</a></li>
+        </ul>
+      </nav>
+    </footer>
+  </body>
+</html>

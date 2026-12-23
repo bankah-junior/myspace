@@ -118,7 +118,7 @@ function tick() {
   setHidden(false);
   log(`front window: ${cls} hwnd ${fg} pid ${w.processId(fg)}`);
   place('foreground changed');
-  // The foreground event can come before the window is raised (Focal's S6 finding): place again shortly after.
+  // The foreground event can come before the window is raised: place again shortly after.
   setTimeout(() => place('re-place after 40 ms'), 40);
 }
 

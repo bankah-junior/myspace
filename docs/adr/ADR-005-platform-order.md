@@ -13,7 +13,7 @@ Windows first (development machine, largest desktop share), Linux second, macOS 
 
 ## Consequences
 
-- Linux will ship with reduced features on Wayland desktops, where ordinary apps can't track the front window or place overlays over other apps (see [Focal's Linux research](https://github.com/ellaboevans/focal/tree/main/docs/linux-research)). Eye breaks, time tracking where possible, and website blocking still work.
+- Linux will ship with reduced features on Wayland desktops, where ordinary apps can't track the front window or place overlays over other apps. Eye breaks, time tracking where possible, and website blocking still work.
 - macOS needs Accessibility and Screen Recording permissions for some features; a Mac is needed to test it.
 
 ## Revisit when

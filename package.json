@@ -4,6 +4,27 @@
   "version": "0.1.0",
   "private": true,
   "description": "Focus blur, app and website blocking, time tracking and 20-20-20 eye breaks for the desktop",
+  "license": "MIT",
+  "author": "MySpace contributors (https://github.com/bankah-junior/myspace/graphs/contributors)",
+  "homepage": "https://test-myspace.netlify.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bankah-junior/myspace.git"
+  },
+  "bugs": {
+    "url": "https://github.com/bankah-junior/myspace/issues"
+  },
+  "keywords": [
+    "focus",
+    "productivity",
+    "app-blocker",
+    "website-blocker",
+    "time-tracking",
+    "eye-breaks",
+    "20-20-20",
+    "electron",
+    "desktop"
+  ],
   "main": "./out/main/index.js",
   "type": "module",
   "engines": {
@@ -23,26 +44,29 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "npm run typecheck && npm run lint && npm run format:check && npm test"
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm test",
+    "dist": "npm run build && electron-builder --publish never",
+    "dist:dir": "npm run build && electron-builder --dir --publish never"
   },
   "dependencies": {
-    "@mediapipe/tasks-vision": "^1.5.0",
-    "koffi": "^3.5.1",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "koffi": "^3.5.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@mediapipe/tasks-vision": "^1.5.0",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
     "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.1",
     "prettier": "^3.10.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.77.0",
     "vite": "^8.4.5",

@@ -1,0 +1,59 @@
+# Packaging for Windows, Linux and macOS (electron-builder). The release workflow runs this on each
+# OS; locally: npm run dist (this OS) or npm run dist:dir (unpacked, quicker, for a smoke test).
+appId: io.github.bankahjunior.myspace
+productName: MySpace
+copyright: Copyright © 2026 MySpace contributors
+directories:
+  output: dist
+  buildResources: resources
+files:
+  - out/**
+  - package.json
+# koffi's native code can't load from inside the asar archive.
+asarUnpack:
+  - node_modules/koffi/**
+  - node_modules/@koromix/**
+# koffi ships prebuilt binaries for every platform (Node-API), so nothing is compiled.
+npmRebuild: false
+artifactName: ${productName}-${version}-${os}-${arch}.${ext}
+publish:
+  provider: github
+  owner: bankah-junior
+  repo: myspace
+  releaseType: draft
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: portable
+      arch: [x64]
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  artifactName: ${productName}-${version}-setup-${arch}.${ext}
+portable:
+  artifactName: ${productName}-${version}-portable-${arch}.${ext}
+
+mac:
+  category: public.app-category.productivity
+  target:
+    - dmg
+    - zip
+  hardenedRuntime: true
+  entitlements: resources/entitlements.mac.plist
+  entitlementsInherit: resources/entitlements.mac.plist
+  # The release workflow turns notarisation on when the Apple secrets are set.
+  notarize: false
+  extendInfo:
+    NSCameraUsageDescription: MySpace uses the camera only for the onlooker guard, to notice a second face. Frames stay on your Mac and are never saved or sent.
+
+linux:
+  target:
+    - AppImage
+    - deb
+  category: Utility
+  synopsis: Focus blur, app and website blocking, time tracking and eye breaks
+  maintainer: bankah-junior

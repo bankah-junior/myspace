@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MySpace: a calmer desktop for focused work</title>
+    <meta
+      name="description"
+      content="MySpace is a free, open-source desktop app that blurs everything except the window you're using, blocks distracting apps and websites, tracks your time and reminds you to rest your eyes. Nothing leaves your computer."
+    />
+    <link rel="canonical" href="https://test-myspace.netlify.app/" />
+    <meta name="theme-color" content="#0d0f14" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="MySpace" />
+    <meta property="og:title" content="MySpace: a calmer desktop for focused work" />
+    <meta
+      property="og:description"
+      content="Blur everything but the window you're using. Block distracting apps and sites. Free, open source and private."
+    />
+    <meta property="og:url" content="https://test-myspace.netlify.app/" />
+    <meta property="og:image" content="https://test-myspace.netlify.app/assets/og-image.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content="The MySpace logo and its App blocking page" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="MySpace: a calmer desktop for focused work" />
+    <meta
+      name="twitter:description"
+      content="Blur everything but the window you're using. Block distracting apps and sites. Free, open source and private."
+    />
+    <meta name="twitter:image" content="https://test-myspace.netlify.app/assets/og-image.png" />
+
+    <link rel="icon" href="assets/logo.svg" type="image/svg+xml" />
+    <link rel="icon" href="assets/icon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="assets/icon-180.png" />
+    <link rel="manifest" href="site.webmanifest" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="main.js" defer></script>
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "MySpace",
+        "description": "A desktop app that blurs everything except the window you're using, blocks distracting apps and websites, tracks your time and reminds you to rest your eyes. Everything stays on your computer.",
+        "url": "https://test-myspace.netlify.app/",
+        "downloadUrl": "https://github.com/bankah-junior/myspace/releases/latest",
+        "applicationCategory": "ProductivityApplication",
+        "operatingSystem": "Windows 10, Windows 11",
+        "softwareVersion": "0.1.0",
+        "license": "https://opensource.org/licenses/MIT",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "image": "https://test-myspace.netlify.app/assets/og-image.png",
+        "screenshot": "https://test-myspace.netlify.app/assets/shots/overview.webp",
+        "codeRepository": "https://github.com/bankah-junior/myspace",
+        "featureList": [
+          "Focus blur that follows your click or mouse",
+          "App blocking with block lists, allow lists, sessions and weekly schedules",
+          "Website blocking in every browser",
+          "Onlooker guard that hides your screen when someone else appears",
+          "20-20-20 eye break reminders",
+          "Private, local time tracking"
+        ]
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Is MySpace free?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. MySpace is free and open source under the MIT licence. There is no account, subscription or paid tier."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does MySpace send my data anywhere?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. MySpace makes no network requests. Settings and time tracking stay in a folder on your computer, and camera frames for the onlooker guard are processed in memory and never saved or sent."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does website blocking work without admin rights?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "While sites are blocked, MySpace sets your user's proxy script so that blocked sites go to a small local server that refuses them. Other sites are untouched. The setting is removed when blocking ends, when you quit, and after a crash."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which systems does MySpace run on?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Windows 10 and 11 are supported now. Linux and macOS builds are available as previews; their features are being built next."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What is the 20-20-20 rule?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Every 20 minutes, look at something 20 feet (about 6 metres) away for 20 seconds. MySpace reminds you, and waits while you're in a call or a full-screen app."
+            }
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="nav" id="top">
+      <a class="brand" href="index.html" aria-label="MySpace home">
+        <img src="assets/logo.svg" width="28" height="28" alt="" />
+        <span>MySpace</span>
+      </a>
+      <nav aria-label="Main">
+        <ul class="nav-links">
+          <li><a href="#features">Features</a></li>
+          <li><a href="#privacy">Privacy</a></li>
+          <li><a href="#faq">FAQ</a></li>
+          <li><a href="https://github.com/bankah-junior/myspace">GitHub</a></li>
+        </ul>
+      </nav>
+      <div class="nav-actions">
+        <button class="focus-switch" type="button" aria-pressed="false" id="page-focus">
+          <span class="focus-switch-track" aria-hidden="true"><span></span></span>
+          <span>Focus this page</span>
+        </button>
+        <a class="button small" href="#download">Download</a>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero" aria-labelledby="hero-title" data-focus>
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="dot" aria-hidden="true"></span>Free · Open source · Private</p>
+          <h1 id="hero-title">Everything else<br /><span class="gradient-text">can wait.</span></h1>
+          <p class="lead">
+            MySpace blurs everything except the window you're using, blocks the apps and websites that pull you away,
+            and reminds you to rest your eyes. Nothing leaves your computer.
+          </p>
+          <div class="cta">
+            <a class="button" href="#download" data-download>Download for Windows</a>
+            <a class="button ghost" href="#film">Watch the film</a>
+          </div>
+          <p class="fine">Windows 10 and 11 · Linux and macOS previews</p>
+        </div>
+
+        <figure class="desk" aria-label="Interactive demo: click a window to bring it into focus">
+          <div class="desk-screen" id="desk" data-mode="click">
+            <article class="win win-editor is-focus" data-win tabindex="0" aria-label="Code editor window">
+              <div class="win-bar"><i></i><i></i><i></i><b>focus.ts</b></div>
+              <div class="win-body code" aria-hidden="true">
+                <p><span class="k">export function</span> <span class="f">focus</span>(window) {</p>
+                <p>&nbsp;&nbsp;<span class="k">const</span> rest = everything.<span class="f">except</span>(window);</p>
+                <p>&nbsp;&nbsp;rest.<span class="f">blur</span>();</p>
+                <p>&nbsp;&nbsp;<span class="c">// and breathe</span></p>
+                <p>}</p>
+              </div>
+            </article>
+            <article class="win win-chat" data-win tabindex="0" aria-label="Chat window with unread messages">
+              <div class="win-bar"><i></i><i></i><i></i><b>Chat</b><em class="badge">12</em></div>
+              <div class="win-body" aria-hidden="true">
+                <p class="bubble">did you see this??</p>
+                <p class="bubble">quick call?</p>
+                <p class="bubble me">later 🙏</p>
+              </div>
+            </article>
+            <article class="win win-browser" data-win tabindex="0" aria-label="Browser window with a video site">
+              <div class="win-bar"><i></i><i></i><i></i><b>videos.example</b></div>
+              <div class="win-body thumbs" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+            </article>
+            <article class="win win-music" data-win tabindex="0" aria-label="Music player window">
+              <div class="win-bar"><i></i><i></i><i></i><b>Music</b></div>
+              <div class="win-body eq" aria-hidden="true">
+                <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+              </div>
+            </article>
+            <div class="toast t1" aria-hidden="true">New message from Sam</div>
+            <div class="toast t2" aria-hidden="true">3 new notifications</div>
+          </div>
+          <figcaption class="desk-controls">
+            <span id="desk-hint">Click any window. It stays sharp.</span>
+            <span class="seg" role="group" aria-label="Focus follows">
+              <button type="button" aria-pressed="true" data-mode-btn="click">Click</button>
+              <button type="button" aria-pressed="false" data-mode-btn="hover">Hover</button>
+            </span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <section class="strip" aria-label="Highlights" data-focus>
+        <ul>
+          <li><strong>0</strong> network requests</li>
+          <li><strong>6</strong> tools in one calm app</li>
+          <li><strong>10 s</strong> hold to give up early</li>
+          <li><strong>MIT</strong> licensed</li>
+        </ul>
+      </section>
+
+      <section class="features" id="features" aria-labelledby="features-title" data-focus>
+        <div class="section-head">
+          <p class="eyebrow">Features</p>
+          <h2 id="features-title">Blur. Block. Breathe.</h2>
+          <p class="lead">Six quiet tools that work together, from the moment you sit down to the end of the day.</p>
+        </div>
+
+        <div class="tabs" data-tabs>
+          <div class="tab-list" role="tablist" aria-label="Features">
+            <button type="button" role="tab" id="tab-blur" aria-controls="panel-blur" aria-selected="true">
+              Focus blur
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="tab-apps"
+              aria-controls="panel-apps"
+              aria-selected="false"
+              tabindex="-1"
+            >
+              App blocking
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="tab-sites"
+              aria-controls="panel-sites"
+              aria-selected="false"
+              tabindex="-1"
+            >
+              Website blocking
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="tab-guard"
+              aria-controls="panel-guard"
+              aria-selected="false"
+              tabindex="-1"
+            >
+              Onlooker guard
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="tab-eyes"
+              aria-controls="panel-eyes"
+              aria-selected="false"
+              tabindex="-1"
+            >
+              Eye breaks
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="tab-time"
+              aria-controls="panel-time"
+              aria-selected="false"
+              tabindex="-1"
+            >
+              Time tracking
+            </button>
+          </div>
+
+          <div class="tab-panel" role="tabpanel" id="panel-blur" aria-labelledby="tab-blur">
+            <div class="panel-copy">
+              <h3>The window you're using, and nothing else</h3>
+              <p>
+                Everything behind your window is blurred or dimmed, on every screen. Focus follows your click, or rests
+                on the window under your mouse.
+              </p>
+              <ul class="ticks">
+                <li>Blur or dim, with an automatic fallback</li>
+                <li>Leave any screen sharp, such as the one with your notes</li>
+                <li>Follows you instantly as you switch windows</li>
+              </ul>
+            </div>
+            <img
+              src="assets/shots/focus-blur.webp"
+              width="1402"
+              height="953"
+              loading="lazy"
+              decoding="async"
+              alt="The Focus blur page in MySpace: blur or dim, follow the click or the mouse, and screens to keep sharp"
+            />
+          </div>
+
+          <div class="tab-panel" role="tabpanel" id="panel-apps" aria-labelledby="tab-apps" hidden>
+            <div class="panel-copy">
+              <h3>Apps that can wait, wait</h3>
+              <p>
+                Keep a block list, or an allow list of the only apps you need. Start a session, or set weekly schedules
+                for all your apps or just some.
+              </p>
+              <ul class="ticks">
+                <li>"Games launcher all weekend", "everything on weekday mornings"</li>
+                <li>Blocked apps are minimised, never closed</li>
+                <li>Giving up early takes a deliberate 10-second hold</li>
+              </ul>
+            </div>
+            <img
+              src="assets/shots/app-blocking.webp"
+              width="1402"
+              height="953"
+              loading="lazy"
+              decoding="async"
+              alt="The App blocking page during a session, with a countdown, the block list and weekly schedules"
+            />
+          </div>
+
+          <div class="tab-panel" role="tabpanel" id="panel-sites" aria-labelledby="tab-sites" hidden>
+            <div class="panel-copy">
+              <h3>Sites blocked in every browser</h3>
+              <p>
+                Websites get their own sessions and schedules, so sites can stay blocked all workday while apps are
+                blocked only in the morning.
+              </p>
+              <form class="try-block" id="try-block" aria-label="Try website blocking">
+                <label for="try-site">Try it: block a site</label>
+                <div class="try-row">
+                  <input
+                    id="try-site"
+                    name="site"
+                    type="text"
+                    inputmode="url"
+                    autocomplete="off"
+                    spellcheck="false"
+                    placeholder="youtube.com"
+                    value="youtube.com"
+                  />
+                  <button type="submit" class="button small">Block</button>
+                </div>
+                <div class="mini-browser" aria-live="polite">
+                  <div class="mini-bar"><span id="try-url">https://youtube.com</span></div>
+                  <div class="mini-page" id="try-page"><p>The site loads as usual.</p></div>
+                </div>
+              </form>
+            </div>
+            <img
+              src="assets/shots/website-blocking.webp"
+              width="1402"
+              height="953"
+              loading="lazy"
+              decoding="async"
+              alt="The Website blocking page with a list of blocked sites and their schedules"
+            />
+          </div>
+
+          <div class="tab-panel" role="tabpanel" id="panel-guard" aria-labelledby="tab-guard" hidden>
+            <div class="panel-copy">
+              <h3>Someone behind you? Your screen goes private</h3>
+              <p>
+                When a second face appears on your camera, MySpace hides your screens until you're alone again. Restore
+                by hand or automatically.
+              </p>
+              <ul class="ticks">
+                <li>Face detection runs entirely on your computer</li>
+                <li>Frames are never saved or sent</li>
+                <li>Hide every screen, or only the ones you choose</li>
+              </ul>
+            </div>
+            <img
+              src="assets/shots/onlooker-guard.webp"
+              width="1402"
+              height="953"
+              loading="lazy"
+              decoding="async"
+              alt="The Onlooker guard page with restore options and which screens to hide"
+            />
+          </div>
+
+          <div class="tab-panel" role="tabpanel" id="panel-eyes" aria-labelledby="tab-eyes" hidden>
+            <div class="panel-copy">
+              <h3>20 minutes. 20 feet. 20 seconds.</h3>
+              <p>
+                A gentle reminder to look away, as eye doctors suggest. It waits while you're in a call or a full-screen
+                app.
+              </p>
+              <div class="break-demo">
+                <button type="button" class="ring" id="break-btn" aria-describedby="break-note">
+                  <svg viewBox="0 0 100 100" aria-hidden="true">
+                    <circle cx="50" cy="50" r="44"></circle>
+                    <circle class="ring-fill" id="break-ring" cx="50" cy="50" r="44"></circle>
+                  </svg>
+                  <span id="break-count">20</span>
+                </button>
+                <p id="break-note">Press to take a 20-second break now. Look at something far away.</p>
+              </div>
+            </div>
+            <img
+              src="assets/shots/eye-breaks.webp"
+              width="1402"
+              height="953"
+              loading="lazy"
+              decoding="async"
+              alt="The Eye breaks page with the next break, reminder style and today's breaks"
+            />
+          </div>
+
+          <div class="tab-panel" role="tabpanel" id="panel-time" aria-labelledby="tab-time" hidden>
+            <div class="panel-copy">
+              <h3>Where the day actually went</h3>
+              <p>
+                Time per app, today and this week. Away time and the lock screen don't count. Off until you turn it on.
+              </p>
+              <ul class="ticks">
+                <li>Only app names and times, never window titles</li>
+                <li>Stored on your computer, cleared whenever you like</li>
+                <li>Full-screen films and games never count as idle</li>
+              </ul>
+            </div>
+            <img
+              src="assets/shots/time-tracking.webp"
+              width="1402"
+              height="953"
+              loading="lazy"
+              decoding="async"
+              alt="The Time tracking page with today's total, a week chart and the most used apps"
+            />
+          </div>
+        </div>
+      </section>
+
+      <section class="film" id="film" aria-labelledby="film-title" data-focus>
+        <div class="section-head">
+          <p class="eyebrow">The film</p>
+          <h2 id="film-title">53 seconds of calm</h2>
+        </div>
+        <div class="film-frame">
+          <video
+            id="film-video"
+            controls
+            preload="none"
+            playsinline
+            poster="assets/media/poster-landscape.webp"
+            width="1920"
+            height="1080"
+            data-portrait="assets/media/myspace-portrait.mp4"
+            data-portrait-poster="assets/media/poster-portrait.webp"
+          >
+            <source src="assets/media/myspace-landscape.mp4" type="video/mp4" />
+            <a href="assets/media/myspace-landscape.mp4">Download the MySpace film</a>
+          </video>
+        </div>
+      </section>
+
+      <section class="privacy" id="privacy" aria-labelledby="privacy-title" data-focus>
+        <div class="section-head">
+          <p class="eyebrow">Privacy</p>
+          <h2 id="privacy-title">Your desk. Your data.</h2>
+          <p class="lead">No account, no cloud, no telemetry. MySpace makes no network requests at all.</p>
+        </div>
+        <div class="cards">
+          <article class="card">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="5" y="10" width="14" height="10" rx="2"></rect>
+              <path d="M8 10V7a4 4 0 0 1 8 0v3"></path>
+            </svg>
+            <h3>Stays on your computer</h3>
+            <p>Settings and history live in one local folder you can clear from the app.</p>
+          </article>
+          <article class="card">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+            <h3>The camera never records</h3>
+            <p>Frames for the onlooker guard are checked in memory, then dropped.</p>
+          </article>
+          <article class="card">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"></path></svg>
+            <h3>No titles, no contents</h3>
+            <p>Time tracking keeps app names and times. Never what's in your windows.</p>
+          </article>
+          <article class="card">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9l-4 3 4 3M16 9l4 3-4 3M14 5l-4 14"></path></svg>
+            <h3>Open source</h3>
+            <p>Every line is on GitHub under the MIT licence. Read it, build it, improve it.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="download" id="download" aria-labelledby="download-title" data-focus>
+        <div class="download-card">
+          <img src="assets/logo.svg" width="72" height="72" alt="" />
+          <h2 id="download-title">Make your space quiet</h2>
+          <p class="lead">Free, for good. Get the latest version from GitHub.</p>
+          <div class="cta">
+            <a class="button" data-download href="https://github.com/bankah-junior/myspace/releases/latest"
+              >Download for Windows</a
+            >
+            <a class="button ghost" href="https://github.com/bankah-junior/myspace">View the source</a>
+          </div>
+          <ul class="platforms">
+            <li><strong>Windows 10 and 11</strong> Installer or portable app</li>
+            <li><strong>Linux</strong> AppImage and .deb, preview</li>
+            <li><strong>macOS</strong> Apple silicon and Intel, preview</li>
+          </ul>
+          <p class="fine">
+            Builds aren't code-signed yet. If Windows SmartScreen appears, choose More info, then Run anyway.
+          </p>
+        </div>
+      </section>
+
+      <section class="faq" id="faq" aria-labelledby="faq-title" data-focus>
+        <div class="section-head">
+          <p class="eyebrow">FAQ</p>
+          <h2 id="faq-title">Questions, answered</h2>
+        </div>
+        <div class="faq-list">
+          <details>
+            <summary>Is MySpace free?</summary>
+            <p>
+              Yes. MySpace is free and open source under the MIT licence. There is no account, subscription or paid
+              tier.
+            </p>
+          </details>
+          <details>
+            <summary>Does MySpace send my data anywhere?</summary>
+            <p>
+              No. MySpace makes no network requests. Settings and time tracking stay in a folder on your computer, and
+              camera frames for the onlooker guard are processed in memory and never saved or sent.
+            </p>
+          </details>
+          <details>
+            <summary>How does website blocking work without admin rights?</summary>
+            <p>
+              While sites are blocked, MySpace sets your user's proxy script so that blocked sites go to a small local
+              server that refuses them. Other sites are untouched. The setting is removed when blocking ends, when you
+              quit, and after a crash.
+            </p>
+          </details>
+          <details>
+            <summary>Which systems does MySpace run on?</summary>
+            <p>
+              Windows 10 and 11 are supported now. Linux and macOS builds are available as previews; their features are
+              being built next.
+            </p>
+          </details>
+          <details>
+            <summary>What is the 20-20-20 rule?</summary>
+            <p>
+              Every 20 minutes, look at something 20 feet (about 6 metres) away for 20 seconds. MySpace reminds you, and
+              waits while you're in a call or a full-screen app.
+            </p>
+          </details>
+          <details>
+            <summary>Can I help?</summary>
+            <p>
+              Please do. Bug reports, ideas and pull requests are welcome on
+              <a href="https://github.com/bankah-junior/myspace">GitHub</a>. The Linux and macOS versions are the
+              biggest open pieces of work.
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-brand">
+        <img src="assets/logo.svg" width="24" height="24" alt="" />
+        <span>MySpace</span>
+        <span class="muted">A calmer desktop for focused work.</span>
+      </div>
+      <nav aria-label="Footer">
+        <ul>
+          <li><a href="https://github.com/bankah-junior/myspace">GitHub</a></li>
+          <li><a href="https://github.com/bankah-junior/myspace/releases">Releases</a></li>
+          <li><a href="privacy.html">Privacy</a></li>
+          <li><a href="https://github.com/bankah-junior/myspace/blob/main/LICENSE">MIT licence</a></li>
+        </ul>
+      </nav>
+      <p class="muted">This site uses no cookies, no trackers and no outside fonts.</p>
+    </footer>
+  </body>
+</html>

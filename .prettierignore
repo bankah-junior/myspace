@@ -1,6 +1,8 @@
-out/
 dist/
+marketing/video/build/
+marketing/video/out/
 node_modules/
+out/
 package-lock.json
 spikes/
 src/renderer/public/

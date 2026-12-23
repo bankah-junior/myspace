@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 32 32">
+  <title>MySpace</title>
+  <rect x="1" y="1" width="30" height="30" rx="9" fill="#fff"/>
+  <rect x="7" y="9" width="18" height="14" rx="3.5" fill="none" stroke="#5b5bf6" stroke-opacity=".45" stroke-width="1.6"/>
+  <rect x="11" y="12.5" width="10" height="7" rx="2" fill="#5b5bf6"/>
+</svg>
