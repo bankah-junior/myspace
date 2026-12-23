@@ -72,6 +72,68 @@ export interface TimeReport {
   apps: { id: number; name: string }[];
 }
 
+// ---------- App blocking (F2) ----------
+
+/** One app, identified by its program file. The name is only for showing. */
+export interface AppRef {
+  path: string;
+  name: string;
+}
+
+/** block: listed apps can't be used during a session. allow: only listed apps can. */
+export type BlockMode = 'block' | 'allow';
+
+/** A weekly time window: on each of `days` (0 = Sunday), from `start` to `end` minutes after midnight.
+ * An `end` before `start` runs past midnight into the next day. */
+export interface Schedule {
+  id: string;
+  days: number[];
+  start: number;
+  end: number;
+  enabled: boolean;
+}
+
+export const MINUTES_PER_DAY = 24 * 60;
+
+export interface BlockRules {
+  mode: BlockMode;
+  blockList: AppRef[];
+  allowList: AppRef[];
+  schedules: Schedule[];
+}
+
+export interface Session {
+  startedAt: number;
+  /** null: until ended by hand. */
+  endsAt: number | null;
+  /** The schedule that started it, or null when started by hand. */
+  scheduleId: string | null;
+}
+
+/** Session lengths offered, in minutes; null is "until I end it". */
+export const SESSION_MINUTES = [25, 50, 60, 120, null] as const;
+export type SessionMinutes = (typeof SESSION_MINUTES)[number];
+
+/** How long "End session" must be held. */
+export const END_HOLD_MS = 10_000;
+
+export interface BlockingState extends BlockRules {
+  available: boolean;
+  session: Session | null;
+  /** When a schedule next starts a session, within a week. */
+  nextScheduleAt: number | null;
+  /** This session: how many times an app was blocked, and the last one. */
+  blockedCount: number;
+  lastBlocked: string | null;
+}
+
+export type BlockingChange = Partial<BlockRules>;
+
+/** An app for the picker, with where it was found. */
+export interface AppChoice extends AppRef {
+  open: boolean;
+}
+
 /** How a due eye break is shown. */
 export type BreakStyle = 'card' | 'screen' | 'notification';
 
@@ -164,6 +226,15 @@ export const IpcChannel = {
   setEyes: 'eyes:set',
   eyesChanged: 'eyes:changed',
   eyesAction: 'eyes:action',
+  getBlocking: 'blocking:get',
+  setBlocking: 'blocking:set',
+  blockingChanged: 'blocking:changed',
+  startSession: 'blocking:start',
+  endSession: 'blocking:end',
+  getAppChoices: 'blocking:choices',
+  browseApp: 'blocking:browse',
+  getPathIcons: 'blocking:icons',
+  showPage: 'app:show-page',
   breakAction: 'break:action',
 } as const;
 
@@ -191,6 +262,20 @@ export interface MySpaceApi {
   setEyeBreaks(change: EyeBreakChange): Promise<EyeBreakState>;
   onEyeBreaksChanged(listener: (state: EyeBreakState) => void): () => void;
   eyeBreakAction(action: EyeBreakAction): Promise<EyeBreakState>;
+  getBlocking(): Promise<BlockingState>;
+  setBlocking(change: BlockingChange): Promise<BlockingState>;
+  onBlockingChanged(listener: (state: BlockingState) => void): () => void;
+  startSession(minutes: SessionMinutes): Promise<BlockingState>;
+  /** Ends the running session; the page asks for a hold first. */
+  endSession(): Promise<BlockingState>;
+  /** Open apps and apps from time tracking, to pick from. */
+  getAppChoices(): Promise<AppChoice[]>;
+  /** Picks a program file in a file dialog; null if cancelled. */
+  browseApp(): Promise<AppRef | null>;
+  /** Icons (data URLs) for program files, by path. */
+  getPathIcons(paths: string[]): Promise<Record<string, string>>;
+  /** Main asks the window to show a page (from the tray). */
+  onShowPage(listener: (page: string) => void): () => void;
   getAppInfo(): Promise<AppInfo>;
   setTheme(theme: Theme): Promise<AppInfo>;
   /** Opens File Explorer at the settings file. */

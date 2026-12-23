@@ -44,6 +44,30 @@ export const FindWindowExW = user32.func(
   'intptr_t __stdcall FindWindowExW(intptr_t hWndParent, intptr_t hWndChildAfter, const char16_t *lpszClass, const char16_t *lpszWindow)',
 ) as (parent: number, after: number, className: string | null, title: string | null) => number;
 
+export const IsWindowVisible = user32.func('int __stdcall IsWindowVisible(intptr_t hWnd)') as (hwnd: number) => number;
+
+export const IsIconic = user32.func('int __stdcall IsIconic(intptr_t hWnd)') as (hwnd: number) => number;
+
+export const GetWindow = user32.func('intptr_t __stdcall GetWindow(intptr_t hWnd, uint32_t uCmd)') as (
+  hwnd: number,
+  cmd: number,
+) => number;
+
+export const GetWindowTextLengthW = user32.func('int __stdcall GetWindowTextLengthW(intptr_t hWnd)') as (
+  hwnd: number,
+) => number;
+
+export const ShowWindowAsync = user32.func('int __stdcall ShowWindowAsync(intptr_t hWnd, int nCmdShow)') as (
+  hwnd: number,
+  cmd: number,
+) => number;
+
+const dwmapi = koffi.load('dwmapi.dll');
+
+export const DwmGetWindowAttribute = dwmapi.func(
+  'int32_t __stdcall DwmGetWindowAttribute(intptr_t hwnd, uint32_t dwAttribute, _Out_ uint32_t *pvAttribute, uint32_t cbAttribute)',
+) as (hwnd: number, attribute: number, value: number[], size: number) => number;
+
 const kernel32 = koffi.load('kernel32.dll');
 
 export const OpenProcess = kernel32.func(
@@ -133,6 +157,10 @@ export const ERROR_SUCCESS = 0;
 export const HWND_TOPMOST = -1;
 export const HWND_NOTOPMOST = -2;
 export const GA_ROOTOWNER = 3;
+export const GW_OWNER = 4;
+export const SW_MINIMIZE = 6;
+export const WS_EX_TOOLWINDOW = 0x80;
+export const DWMWA_CLOAKED = 14;
 export const GWL_EXSTYLE = -20;
 export const WS_EX_TOPMOST = 0x8;
 export const WCA_ACCENT_POLICY = 19;

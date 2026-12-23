@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { Dot } from './components/controls';
 import { Icon } from './components/Icon';
 import { Logo } from './components/Logo';
-import { useAppInfo, useEyeBreaks, useFocus, useOnlooker, useTime } from './hooks';
+import { useAppInfo, useBlocking, useEyeBreaks, useFocus, useOnlooker, useTime } from './hooks';
 import { NAV, type NavItem, type PageId } from './nav';
+import { AppsPage } from './pages/AppsPage';
 import { EyesPage } from './pages/EyesPage';
 import { FocusPage } from './pages/FocusPage';
 import { OverviewPage } from './pages/OverviewPage';
@@ -19,6 +20,16 @@ export function App(): React.JSX.Element {
   const app = useAppInfo();
   const time = useTime();
   const eyes = useEyeBreaks();
+  const blocking = useBlocking();
+
+  // The tray can ask for a page ("End focus session…" opens App blocking).
+  useEffect(
+    () =>
+      window.api.onShowPage((p) => {
+        if (NAV.some((n) => n.id === p)) setPage(p as PageId);
+      }),
+    [],
+  );
 
   // Ctrl+1 … Ctrl+8 jump to pages, in sidebar order.
   useEffect(() => {
@@ -36,17 +47,24 @@ export function App(): React.JSX.Element {
 
   return (
     <div className="shell">
-      <TitleBar focusOn={focus.focus?.enabled ?? false} guard={guard.guard} time={time.time} eyes={eyes.eyes} />
+      <TitleBar
+        focusOn={focus.focus?.enabled ?? false}
+        guard={guard.guard}
+        time={time.time}
+        eyes={eyes.eyes}
+        blocking={blocking.blocking}
+      />
       <Sidebar page={page} onNavigate={setPage} version={app.info?.version} />
       <main className="content" key={page}>
         {page === 'overview' && (
-          <OverviewPage focus={focus} guard={guard} time={time} eyes={eyes} onNavigate={setPage} />
+          <OverviewPage focus={focus} guard={guard} time={time} eyes={eyes} blocking={blocking} onNavigate={setPage} />
         )}
         {page === 'focus' && <FocusPage {...focus} />}
         {page === 'privacy' && <PrivacyPage {...guard} />}
         {page === 'time' && <TimePage {...time} />}
         {page === 'eyes' && <EyesPage {...eyes} />}
-        {(page === 'apps' || page === 'web') && <UpcomingPage id={page} />}
+        {page === 'apps' && <AppsPage {...blocking} />}
+        {page === 'web' && <UpcomingPage id={page} />}
         {page === 'settings' && <SettingsPage {...app} />}
       </main>
     </div>
@@ -58,11 +76,13 @@ function TitleBar({
   guard,
   time,
   eyes,
+  blocking,
 }: {
   focusOn: boolean;
   guard: ReturnType<typeof useOnlooker>['guard'];
   time: ReturnType<typeof useTime>['time'];
   eyes: ReturnType<typeof useEyeBreaks>['eyes'];
+  blocking: ReturnType<typeof useBlocking>['blocking'];
 }) {
   return (
     <header className="titlebar">
@@ -79,6 +99,14 @@ function TitleBar({
           <span className={`pill ${guard.alert ? 'pill-alert' : 'pill-live'}`}>
             <Dot tone={guard.alert ? 'alert' : guard.camera === 'watching' ? 'live' : 'warn'} />
             {guard.alert ? 'Screens hidden' : guard.camera === 'watching' ? 'Guard watching' : 'Guard starting'}
+          </span>
+        )}
+        {blocking?.session && (
+          <span className="pill pill-on">
+            <Dot tone="live" />
+            {blocking.session.endsAt
+              ? `Focus session until ${new Date(blocking.session.endsAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`
+              : 'Focus session'}
           </span>
         )}
         {eyes?.enabled && <EyePill eyes={eyes} />}

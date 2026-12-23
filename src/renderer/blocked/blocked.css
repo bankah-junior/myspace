@@ -1,0 +1,98 @@
+:root {
+  color-scheme: light dark;
+  --surface: rgba(255, 255, 255, 0.94);
+  --text: #1a1d23;
+  --muted: #5d6573;
+  --border: rgba(20, 30, 60, 0.12);
+  font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: rgba(32, 35, 42, 0.95);
+    --text: #e9ebef;
+    --muted: #a0a7b4;
+    --border: rgba(255, 255, 255, 0.1);
+  }
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  color: var(--text);
+  user-select: none;
+}
+
+body {
+  padding: 8px;
+  box-sizing: border-box;
+}
+
+.notice {
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+  animation: in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.badge {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #f0565e, #f59e0b);
+  color: #fff;
+}
+
+.badge svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+h1 {
+  margin: 0 0 3px;
+  font-family: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  font-size: 14.5px;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.text {
+  min-width: 0;
+}
+
+@keyframes in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notice {
+    animation: none;
+  }
+}

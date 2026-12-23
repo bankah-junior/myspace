@@ -15,6 +15,8 @@ export interface FrontApp {
   /** Full path of its program file. Identifies the app. */
   path: string;
   processId: number;
+  /** The window in front (for a Store app, its frame). */
+  window: WindowId;
 }
 
 export type BlurKind = 'blur' | 'acrylic';
@@ -41,6 +43,10 @@ export interface Platform {
   fullScreenActive(): boolean;
   /** True while another app uses the microphone or camera (a call, most likely). */
   callActive(): boolean;
+  /** Minimises `app`'s window and every other visible window of its process. Returns how many. */
+  minimizeApp(app: FrontApp): number;
+  /** Apps with a visible window, as on the taskbar (Store apps resolve to the real app). */
+  openApps(): FrontApp[];
   /** Puts `overlay` directly below `target` without activating it. False if the OS refused. */
   placeBelow(overlay: WindowId, target: WindowId): boolean;
   /** Turns on a blur behind `overlay`. False if the OS refused. */

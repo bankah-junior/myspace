@@ -1,10 +1,17 @@
-import { app, BrowserWindow, ipcMain, nativeTheme, screen, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, nativeTheme, screen, shell } from 'electron';
 import { withExemption } from '../core/displays';
 import {
   IpcChannel,
   type AppInfo,
   type CardPlacement,
+  SESSION_MINUTES,
+  type AppChoice,
+  type AppRef,
+  type BlockingChange,
+  type BlockingState,
+  type BlockRules,
   type BreakStyle,
+  type SessionMinutes,
   type EyeBreakAction,
   type EyeBreakChange,
   type EyeBreakState,
@@ -28,6 +35,9 @@ import type { SettingsStore } from './settingsStore';
 import type { ActivityStore } from './activityStore';
 import type { TimeTracker } from './timeTracker';
 import type { EyeBreaks } from './eyeBreaks';
+import type { AppBlocker } from './appBlocker';
+import { loosens } from '../core/focusSessions';
+import { parseSettings } from '../core/settings';
 import { IDLE_MINUTES } from '../core/timeTracking';
 
 const MODES: readonly OverlayMode[] = ['blur', 'dim'];
@@ -325,6 +335,107 @@ export function registerEyesIpc(eyes: EyeBreaks, store: SettingsStore): EyeContr
   });
 
   return { apply, act, state: () => eyes.snapshot };
+}
+
+/** Checks a blocking change with the same rules as the settings file: any problem rejects it. */
+function parseBlockingChange(value: unknown, current: BlockRules): BlockRules {
+  const v = asObject(value, 'blocking change');
+  const allowed = ['mode', 'blockList', 'allowList', 'schedules'];
+  const unknown = Object.keys(v).filter((k) => !allowed.includes(k));
+  if (unknown.length) throw new Error(`unknown blocking fields: ${unknown.join(', ')}`);
+  const merged = { ...current, ...v };
+  const { settings, problems } = parseSettings({ blocking: merged });
+  if (problems.length) throw new Error(problems.join('; '));
+  const { mode, blockList, allowList, schedules } = settings.blocking;
+  return { mode, blockList, allowList, schedules };
+}
+
+export interface BlockingController extends Controller<BlockingChange, BlockingState> {
+  start(minutes: SessionMinutes): BlockingState;
+}
+
+/** App blocking: lists, schedules and focus sessions. During a session, only stricter changes. */
+export function registerBlockingIpc(
+  blocker: AppBlocker,
+  store: SettingsStore,
+  platform: Platform,
+  activity: ActivityStore,
+  nameOf: (path: string) => string,
+  parentWindow: () => BrowserWindow | null,
+): BlockingController {
+  const publish = (): BlockingState => {
+    broadcast(IpcChannel.blockingChanged, blocker.snapshot);
+    return blocker.snapshot;
+  };
+
+  const apply = (change: BlockingChange): BlockingState => {
+    const next = parseBlockingChange(change, blocker.currentRules);
+    if (blocker.snapshot.session && loosens(blocker.currentRules, next)) {
+      throw new Error('During a focus session you can only add apps to the block list.');
+    }
+    blocker.setRules(next);
+    store.update((s) => {
+      s.blocking = { ...next, session: s.blocking.session };
+    });
+    return publish();
+  };
+
+  const start = (minutes: SessionMinutes): BlockingState => {
+    if (!SESSION_MINUTES.includes(minutes)) throw new Error('unknown session length');
+    blocker.start(minutes);
+    return publish();
+  };
+
+  ipcMain.handle(IpcChannel.getBlocking, () => blocker.snapshot);
+  ipcMain.handle(IpcChannel.setBlocking, (_event, raw: unknown) => apply(raw as BlockingChange));
+  ipcMain.handle(IpcChannel.startSession, (_event, minutes: unknown) => start(minutes as SessionMinutes));
+  ipcMain.handle(IpcChannel.endSession, () => {
+    blocker.end();
+    return publish();
+  });
+
+  ipcMain.handle(IpcChannel.getAppChoices, (): AppChoice[] => {
+    const self = process.execPath.toLowerCase();
+    const choices = new Map<string, AppChoice>();
+    const add = (path: string, open: boolean): void => {
+      const key = path.toLowerCase();
+      if (key === self || key.endsWith('\\explorer.exe') || choices.has(key)) return;
+      choices.set(key, { path, name: nameOf(path), open });
+    };
+    for (const a of platform.openApps()) add(a.path, true);
+    for (const a of activity.apps()) add(a.path, false);
+    return [...choices.values()];
+  });
+
+  ipcMain.handle(IpcChannel.browseApp, async (): Promise<AppRef | null> => {
+    const options: Electron.OpenDialogOptions = {
+      title: 'Choose an app',
+      properties: ['openFile'],
+      filters: [{ name: 'Programs', extensions: ['exe'] }],
+    };
+    const parent = parentWindow();
+    const result = parent ? await dialog.showOpenDialog(parent, options) : await dialog.showOpenDialog(options);
+    const path = result.canceled ? undefined : result.filePaths[0];
+    return path ? { path, name: nameOf(path) } : null;
+  });
+
+  const icons = new Map<string, string | null>();
+  ipcMain.handle(IpcChannel.getPathIcons, async (_event, paths: unknown) => {
+    const ok = (p: unknown): p is string => typeof p === 'string' && p.length <= 1024 && /^[a-z]:\\.+\.exe$/i.test(p);
+    if (!Array.isArray(paths) || paths.length > 300 || !paths.every(ok)) throw new Error('paths must be programs');
+    const result: Record<string, string> = {};
+    for (const path of paths) {
+      if (!icons.has(path)) {
+        const icon = await app.getFileIcon(path, { size: 'normal' }).catch(() => null);
+        icons.set(path, icon && !icon.isEmpty() ? icon.toDataURL() : null);
+      }
+      const icon = icons.get(path);
+      if (icon) result[path] = icon;
+    }
+    return result;
+  });
+
+  return { apply, start, state: () => blocker.snapshot };
 }
 
 /** App-wide: version, theme, where settings live. `onTheme` lets windows restyle their title bar. */

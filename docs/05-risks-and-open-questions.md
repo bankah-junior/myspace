@@ -26,6 +26,8 @@ Node's built-in `node:sqlite`: Electron 45 ships Node 24.24, where it works with
 
 Can the user turn blocking off mid-session? With a delay, a typed phrase, or not at all? Product decision before M5.
 
+**Decided (M5):** yes, with a 10-second hold on the page; during a session the rules can only get stricter. Quitting MySpace still ends blocking, which is the deliberate way out.
+
 ### Q4 — Break prompt during meetings
 
 How to detect calls and screen sharing reliably on Windows (microphone/camera in use, known apps)?

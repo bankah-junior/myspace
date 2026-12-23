@@ -42,8 +42,11 @@ Milestones in order. Each ends with something that runs. Platform order: Windows
 
 ## M5 — App control
 
-- Block list and allow list, applied during focus sessions
-- Focus sessions with schedules (for example weekdays 9–12)
+- [x] Rules (`core/focusSessions.ts`): sessions, weekly schedules (past midnight too), block and allow lists, stricter-only changes during a session
+- [x] Minimise blocked apps in front and visible ones, with a notice; nothing is closed
+- [x] Page with app picker, schedules and a 10-second hold to end early; Overview banner, title bar pill, tray menu
+- [ ] Optional stricter action: close the app (decided against for now: minimising loses no work)
+- **Done when:** a week of real sessions shows no blocked app getting through and nothing else minimised (not yet checked)
 
 ## M6 — Website blocking
 

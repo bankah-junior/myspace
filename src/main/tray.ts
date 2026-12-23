@@ -22,7 +22,19 @@ export interface TrayActions {
 
 export interface TrayAction {
   label: string;
-  run(): void;
+  run?(): void;
+  /** Shown greyed out (a status line). */
+  enabled?: boolean;
+  submenu?: TrayAction[];
+}
+
+function item(a: TrayAction): Electron.MenuItemConstructorOptions {
+  return {
+    label: a.label,
+    enabled: a.enabled !== false,
+    ...(a.submenu ? { submenu: a.submenu.map(item) } : {}),
+    ...(a.run ? { click: () => a.run?.() } : {}),
+  };
 }
 
 export function createTray(actions: TrayActions): Tray {
@@ -44,9 +56,7 @@ export function createTray(actions: TrayActions): Tray {
       })),
       ...(() => {
         const extra = actions.actions();
-        return extra.length
-          ? [{ type: 'separator' as const }, ...extra.map((a) => ({ label: a.label, click: () => a.run() }))]
-          : [];
+        return extra.length ? [{ type: 'separator' as const }, ...extra.map(item)] : [];
       })(),
       { type: 'separator' },
       { label: 'Quit MySpace', click: () => actions.quit() },

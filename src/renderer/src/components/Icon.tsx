@@ -2,6 +2,8 @@
 export type IconName =
   | 'home'
   | 'clock'
+  | 'close'
+  | 'plus'
   | 'focus'
   | 'shield'
   | 'apps'
@@ -84,6 +86,8 @@ const PATHS: Record<IconName, React.ReactNode> = {
     </>
   ),
   check: <path d="m5 12.5 4.2 4.2L19 7" />,
+  close: <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />,
+  plus: <path d="M12 5.5v13M5.5 12h13" />,
   sparkle: <path d="M12 3.5c.8 4.4 2.6 6.4 7 7.5-4.4 1.1-6.2 3.1-7 7.5-.8-4.4-2.6-6.4-7-7.5 4.4-1.1 6.2-3.1 7-7.5z" />,
   lock: (
     <>

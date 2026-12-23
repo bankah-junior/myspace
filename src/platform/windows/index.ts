@@ -39,6 +39,40 @@ function imagePath(pid: number): string | null {
 
 const STORE_APP_HOST = 'applicationframehost.exe';
 
+/** The app behind `window`: its process, or for a Store app's frame, the app framed inside it. */
+function appOf(window: WindowId): FrontApp | null {
+  let pid = processId(window);
+  let path = imagePath(pid);
+  if (path && path.toLowerCase().endsWith(STORE_APP_HOST)) {
+    const core = Number(w.FindWindowExW(window, 0, 'Windows.UI.Core.CoreWindow', null));
+    const corePid = core ? processId(core) : 0;
+    const corePath = corePid ? imagePath(corePid) : null;
+    if (corePath) {
+      pid = corePid;
+      path = corePath;
+    }
+  }
+  return path ? { path, processId: pid, window } : null;
+}
+
+/** Visible top-level windows, as the taskbar shows them: unowned, not tool windows, not hidden by DWM
+ * (suspended Store apps are "visible" but cloaked). */
+function taskbarWindows(): WindowId[] {
+  const out: WindowId[] = [];
+  let hwnd = 0;
+  for (let i = 0; i < 5000; i++) {
+    hwnd = Number(w.FindWindowExW(0, hwnd, null, null));
+    if (!hwnd) break;
+    if (!w.IsWindowVisible(hwnd) || Number(w.GetWindow(hwnd, w.GW_OWNER))) continue;
+    if ((Number(w.GetWindowLongPtrW(hwnd, w.GWL_EXSTYLE)) & w.WS_EX_TOOLWINDOW) !== 0) continue;
+    if (!w.GetWindowTextLengthW(hwnd)) continue;
+    const cloaked = [0];
+    if (w.DwmGetWindowAttribute(hwnd, w.DWMWA_CLOAKED, cloaked, 4) === 0 && cloaked[0]) continue;
+    out.push(hwnd);
+  }
+  return out;
+}
+
 function versionString(block: Buffer, subBlock: string): string | null {
   const out: unknown[] = [null];
   const length = [0];
@@ -149,20 +183,29 @@ export const windowsPlatform: Platform = {
 
   frontApp(): FrontApp | null {
     const front = Number(w.GetForegroundWindow());
-    if (!front) return null;
-    let pid = processId(front);
-    let path = imagePath(pid);
-    // Store apps (Settings, Calculator…) are framed by ApplicationFrameHost; the app is a child window.
-    if (path && path.toLowerCase().endsWith(STORE_APP_HOST)) {
-      const core = Number(w.FindWindowExW(front, 0, 'Windows.UI.Core.CoreWindow', null));
-      const corePid = core ? processId(core) : 0;
-      const corePath = corePid ? imagePath(corePid) : null;
-      if (corePath) {
-        pid = corePid;
-        path = corePath;
-      }
+    // Store apps (Settings, Calculator…) are framed by ApplicationFrameHost; appOf finds the real app.
+    return front ? appOf(front) : null;
+  },
+
+  minimizeApp(app: FrontApp): number {
+    const targets = new Set<WindowId>([app.window]);
+    for (const hwnd of taskbarWindows()) if (processId(hwnd) === app.processId) targets.add(hwnd);
+    let count = 0;
+    for (const hwnd of targets) {
+      if (w.IsIconic(hwnd)) continue;
+      // Async: never waits on an app that has stopped responding. An elevated app refuses (R4).
+      if (w.ShowWindowAsync(hwnd, w.SW_MINIMIZE)) count++;
     }
-    return path ? { path, processId: pid } : null;
+    return count;
+  },
+
+  openApps(): FrontApp[] {
+    const byPath = new Map<string, FrontApp>();
+    for (const hwnd of taskbarWindows()) {
+      const app = appOf(hwnd);
+      if (app && !byPath.has(app.path.toLowerCase())) byPath.set(app.path.toLowerCase(), app);
+    }
+    return [...byPath.values()];
   },
 
   appDisplayName(path: string): string | null {

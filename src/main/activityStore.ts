@@ -123,6 +123,16 @@ export class ActivityStore {
     return counts;
   }
 
+  /** Every app time tracking has seen, most used first. */
+  apps(): { path: string; name: string }[] {
+    return this.db
+      .prepare(
+        `SELECT a.path, a.name FROM apps a LEFT JOIN sessions s ON s.app_id = a.id
+         GROUP BY a.id ORDER BY COALESCE(SUM(s.end_ms - s.start_ms), 0) DESC LIMIT 200`,
+      )
+      .all() as { path: string; name: string }[];
+  }
+
   pathOf(id: number): string | null {
     const row = this.db.prepare('SELECT path FROM apps WHERE id = ?').get(id) as { path: string } | undefined;
     return row?.path ?? null;

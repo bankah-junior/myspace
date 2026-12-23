@@ -13,6 +13,8 @@ export const unsupportedPlatform: Platform = {
   appDisplayName: () => null,
   fullScreenActive: () => false,
   callActive: () => false,
+  minimizeApp: () => 0,
+  openApps: () => [],
   placeBelow: () => false,
   setBlur: () => false,
 };

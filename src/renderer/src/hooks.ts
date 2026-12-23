@@ -2,6 +2,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import type {
   AppInfo,
+  BlockingChange,
+  BlockingState,
+  SessionMinutes,
   EyeBreakAction,
   EyeBreakChange,
   EyeBreakState,
@@ -178,4 +181,53 @@ export function useEyeBreaks(): {
   }, []);
 
   return { eyes, setEyes, act, error };
+}
+
+export function useBlocking(): {
+  blocking: BlockingState | null;
+  setBlocking: (change: BlockingChange) => void;
+  start: (minutes: SessionMinutes) => void;
+  end: () => void;
+  error: string | null;
+} {
+  const [blocking, setState] = useState<BlockingState | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void window.api.getBlocking().then(setState);
+    return window.api.onBlockingChanged(setState);
+  }, []);
+
+  const run = useCallback((call: () => Promise<BlockingState>) => {
+    setError(null);
+    call().then(setState, (e: unknown) => setError(message(e)));
+  }, []);
+
+  return {
+    blocking,
+    setBlocking: useCallback((change: BlockingChange) => run(() => window.api.setBlocking(change)), [run]),
+    start: useCallback((minutes: SessionMinutes) => run(() => window.api.startSession(minutes)), [run]),
+    end: useCallback(() => run(() => window.api.endSession()), [run]),
+    error,
+  };
+}
+
+/** Icons for program files, loaded once each. */
+export function usePathIcons(paths: readonly string[]): Record<string, string> {
+  const [icons, setIcons] = useState<Record<string, string>>({});
+  const key = [...new Set(paths)].sort().join('\n');
+
+  useEffect(() => {
+    const wanted = key ? key.split('\n') : [];
+    if (!wanted.length) return;
+    let live = true;
+    void window.api.getPathIcons(wanted).then((got) => {
+      if (live) setIcons((old) => ({ ...old, ...got }));
+    });
+    return () => {
+      live = false;
+    };
+  }, [key]);
+
+  return icons;
 }

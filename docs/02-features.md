@@ -23,15 +23,19 @@ Each feature: what the user gets, how it behaves, and what it needs from the ope
 
 ## F2 — App control (block list / allow list)
 
-**User gets:** during focus time, either listed apps can't be used (block list), or only listed apps can be used (allow list).
+**User gets:** during a focus session, either listed apps can't be used (block list, the default), or only listed apps can be used (allow list).
 
 **Behaviour**
 
-- Detects when a blocked app starts or comes to the front.
-- Default action: minimise or hide it and show a short notice. Optional stricter action: close the process.
-- The app's own windows, the shell and system processes are never blocked.
+- A focus session is started by hand (25 min, 50 min, 1 hour, 2 hours, or until ended) from the page, the Overview or the tray, or by a weekly schedule (days, from and to, may run past midnight). A session with an end time survives a restart.
+- During a session, a blocked app that comes to the front is minimised at once (checked every 300 ms), and blocked apps with a window showing are minimised every 2 s. A short notice says what was blocked and until when. Nothing is ever closed.
+- Ending early takes a 10-second hold on the page (the tray opens the page). A schedule's session ended early stays off until that schedule's window ends.
+- During a session the rules only get stricter: apps can be added to the block list; nothing can be removed, the list type and schedules can't change.
+- MySpace and the Windows shell are never blocked; in allow-list mode, Windows' own programs (the Windows folder) are let through.
+- Apps are picked from open apps, apps time tracking has seen, or a program file.
+- An app running as administrator can't be minimised (Windows refuses); the notice says so.
 
-**Needs from the OS (Windows):** process start notification (WMI `Win32_ProcessStartTrace` needs admin; polling the process list does not), foreground tracking (shared with F1 and F3), and permission to end processes the user owns.
+**Needs from the OS (Windows):** the front window and its program (shared with F1 and F3), the visible top-level windows, and minimising another app's window (`ShowWindowAsync`). No admin rights.
 
 ## F3 — Time tracking
 

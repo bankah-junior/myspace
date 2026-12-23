@@ -63,11 +63,11 @@ docs/          This documentation.
 
 ## Data
 
-| Data                       | Where                             | Format                                                                                                                                                                                                           |
-| -------------------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Settings, lists, schedules | `%APPDATA%/MySpace/settings.json` | JSON, versioned (`version: 1`), validated field by field on load; written atomically (temp file, then rename), about 300 ms after a change and on quit; a damaged file is kept as `settings.damaged-<time>.json` |
-| Activity (time, breaks)    | `%APPDATA%/MySpace/activity.db`   | SQLite via `node:sqlite`: `apps` (program path, name), `sessions` (app, day, start, end) and `breaks` (day, time, taken / skipped / snoozed); `PRAGMA user_version` holds the schema version                     |
-| Logs                       | `%APPDATA%/MySpace/logs/`         | text, rotated                                                                                                                                                                                                    |
+| Data                       | Where                             | Format                                                                                                                                                                                                                                                              |
+| -------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Settings, lists, schedules | `%APPDATA%/MySpace/settings.json` | JSON, versioned (`version: 1`), validated field by field on load (also every list or schedule change from the page); written atomically (temp file, then rename), about 300 ms after a change and on quit; a damaged file is kept as `settings.damaged-<time>.json` |
+| Activity (time, breaks)    | `%APPDATA%/MySpace/activity.db`   | SQLite via `node:sqlite`: `apps` (program path, name), `sessions` (app, day, start, end) and `breaks` (day, time, taken / skipped / snoozed); `PRAGMA user_version` holds the schema version                                                                        |
+| Logs                       | `%APPDATA%/MySpace/logs/`         | text, rotated                                                                                                                                                                                                                                                       |
 
 No network access is needed by any feature ([ADR-004](adr/ADR-004-local-only-no-backend.md)).
 

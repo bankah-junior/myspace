@@ -2,7 +2,14 @@ import { Dot, Switch } from '../components/controls';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { ScreenMap } from '../components/ScreenMap';
-import { useWeekReport, type useEyeBreaks, type useFocus, type useOnlooker, type useTime } from '../hooks';
+import {
+  useWeekReport,
+  type useBlocking,
+  type useEyeBreaks,
+  type useFocus,
+  type useOnlooker,
+  type useTime,
+} from '../hooks';
 import { appTotals, formatDuration } from '../timeFormat';
 import type { PageId } from '../nav';
 import { UPCOMING, UPCOMING_ORDER } from './upcoming';
@@ -12,6 +19,7 @@ interface Props {
   guard: ReturnType<typeof useOnlooker>;
   time: ReturnType<typeof useTime>;
   eyes: ReturnType<typeof useEyeBreaks>;
+  blocking: ReturnType<typeof useBlocking>;
   onNavigate: (page: PageId) => void;
 }
 
@@ -28,18 +36,20 @@ function listOf(items: string[]): string {
   return items.length < 2 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 }
 
-export function OverviewPage({ focus, guard, time, eyes, onNavigate }: Props): React.JSX.Element {
+export function OverviewPage({ focus, guard, time, eyes, blocking, onNavigate }: Props): React.JSX.Element {
   const now = new Date();
   const f = focus.focus;
   const g = guard.guard;
   const t = time.time;
   const e = eyes.eyes;
+  const b = blocking.blocking;
   const { week } = useWeekReport(t);
   const today = week ? appTotals(week.report, [week.today]) : [];
   const todayMs = today.reduce((sum, a) => sum + a.ms, 0);
   const date = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
 
   const running = [
+    b?.session && 'a focus session',
     f?.enabled && 'focus blur',
     g?.enabled && 'the onlooker guard',
     e?.enabled && 'eye breaks',
@@ -57,6 +67,8 @@ export function OverviewPage({ focus, guard, time, eyes, onNavigate }: Props): R
             : `Running now: ${listOf(running)}.`
         }
       />
+
+      {b?.available && <SessionBanner blocking={blocking} onNavigate={onNavigate} />}
 
       <div className="grid-2">
         <section className={`tile ${f?.enabled ? 'tile-on' : ''}`}>
@@ -222,5 +234,56 @@ export function OverviewPage({ focus, guard, time, eyes, onNavigate }: Props): R
         </div>
       </section>
     </div>
+  );
+}
+
+function SessionBanner({
+  blocking: { blocking: b, start },
+  onNavigate,
+}: {
+  blocking: ReturnType<typeof useBlocking>;
+  onNavigate: (page: PageId) => void;
+}) {
+  if (!b) return null;
+  const s = b.session;
+  const count = b.mode === 'block' ? b.blockList.length : b.allowList.length;
+  const list =
+    b.mode === 'block'
+      ? `${count} ${count === 1 ? 'app' : 'apps'} on your block list`
+      : `only ${count} allowed ${count === 1 ? 'app' : 'apps'}`;
+  const until = s?.endsAt
+    ? `until ${new Date(s.endsAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`
+    : 'until you end it';
+
+  return (
+    <section className={`session-banner ${s ? 'is-live' : ''}`}>
+      <span className="tile-icon">
+        <Icon name="apps" size={20} />
+      </span>
+      <div className="session-banner-text">
+        <h3>{s ? `Focus session ${until}` : 'Focus session'}</h3>
+        <p className="muted">
+          {s
+            ? b.blockedCount
+              ? `Blocked ${b.blockedCount === 1 ? 'once' : `${b.blockedCount} times`} so far. Stay with it.`
+              : `Blocking ${list}.`
+            : `Block distractions for a while: ${list}.`}
+        </p>
+      </div>
+      {s ? (
+        <button type="button" className="link" onClick={() => onNavigate('apps')}>
+          Session <Icon name="arrow" size={14} />
+        </button>
+      ) : (
+        <>
+          <button type="button" className="link" onClick={() => onNavigate('apps')}>
+            Apps and schedules
+          </button>
+          <button type="button" className="button button-primary" onClick={() => start(50)}>
+            <Icon name="play" size={16} /> Start 50 min
+          </button>
+        </>
+      )}
+    </section>
   );
 }

@@ -12,6 +12,13 @@ const full: Settings = {
   onlooker: { enabled: true, restore: 'manual', cardPlacement: 'main' },
   tracking: { enabled: true, idleMinutes: 10 },
   eyes: { enabled: true, style: 'screen' },
+  blocking: {
+    mode: 'block',
+    blockList: [{ path: 'C:\\Games\\Steam.exe', name: 'Steam' }],
+    allowList: [{ path: 'C:\\Code\\Code.exe', name: 'Visual Studio Code' }],
+    schedules: [{ id: 'mornings', days: [1, 2, 3, 4, 5], start: 540, end: 720, enabled: true }],
+    session: { startedAt: 1000, endsAt: 2000, scheduleId: null },
+  },
   appearance: { theme: 'dark' },
   general: { trayNoteShown: true },
 };
@@ -41,6 +48,44 @@ describe('parseSettings', () => {
     const r = parseSettings({ eyes: { enabled: true, style: 'popup' } });
     expect(r.settings.eyes).toEqual({ enabled: true, style: 'card' });
     expect(r.problems).toEqual(['eyes.style: "popup" is not one of card, screen, notification']);
+  });
+
+  it('reads app blocking lists and schedules, skipping bad entries', () => {
+    expect(defaultSettings().blocking).toEqual({
+      mode: 'block',
+      blockList: [],
+      allowList: [],
+      schedules: [],
+      session: null,
+    });
+    const r = parseSettings({
+      blocking: {
+        mode: 'allow',
+        blockList: [
+          { path: 'C:\\Games\\Steam.exe', name: 'Steam' },
+          { path: 'c:\\games\\steam.exe', name: 'Steam again' },
+          { path: 'notepad', name: 'Not a path' },
+        ],
+        schedules: [
+          { id: 'a', days: [5, 1, 1], start: 540, end: 720, enabled: true },
+          { id: 'b', days: [1], start: 540, end: 540, enabled: true },
+        ],
+        session: { startedAt: 10, endsAt: 5 },
+      },
+    });
+    expect(r.settings.blocking).toEqual({
+      mode: 'allow',
+      blockList: [{ path: 'C:\\Games\\Steam.exe', name: 'Steam' }],
+      allowList: [],
+      schedules: [{ id: 'a', days: [1, 5], start: 540, end: 720, enabled: true }],
+      session: null,
+    });
+    expect(r.problems).toEqual([
+      'blocking.blockList[1]: not an app, skipped',
+      'blocking.blockList[2]: not an app, skipped',
+      'blocking.schedules[1]: not a schedule, skipped',
+      'blocking.session: not a session, ignored',
+    ]);
   });
 
   it('uses defaults for an empty file', () => {

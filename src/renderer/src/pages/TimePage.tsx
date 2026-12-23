@@ -5,6 +5,7 @@ import { Icon } from '../components/Icon';
 import { ErrorNote, PageHeader } from '../components/PageHeader';
 import { useWeekReport, type useTime, type WeekReport } from '../hooks';
 import { appTotals, formatDuration, shortDay, weekBars, type AppTotal } from '../timeFormat';
+import { AppIcon } from '../components/AppIcon';
 
 type Props = ReturnType<typeof useTime>;
 
@@ -150,23 +151,6 @@ function Stat({ label, value, text = false }: { label: string; value: string; te
       </span>
       <span className="muted small">{label}</span>
     </div>
-  );
-}
-
-/** A stable colour for an app without an icon, from its name. */
-function hue(name: string): number {
-  let h = 0;
-  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 360;
-  return h;
-}
-
-function AppIcon({ name, icon }: { name: string; icon: string | undefined }) {
-  return icon ? (
-    <img className="app-row-icon" src={icon} alt="" />
-  ) : (
-    <span className="app-row-icon letter" style={{ background: `hsl(${hue(name)} 55% 50%)` }} aria-hidden="true">
-      {name.charAt(0).toUpperCase()}
-    </span>
   );
 }
 

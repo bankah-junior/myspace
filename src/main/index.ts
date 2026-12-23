@@ -1,12 +1,14 @@
 import { app, BrowserWindow, nativeTheme, shell, type Tray } from 'electron';
 import { loadPlatform } from '../platform';
-import { IpcChannel } from '../shared/ipc';
+import { IpcChannel, type SessionMinutes } from '../shared/ipc';
 import { ActivityStore } from './activityStore';
 import { appIcon } from './appIcon';
+import { AppBlocker } from './appBlocker';
 import { EyeBreaks } from './eyeBreaks';
 import {
   broadcast,
   registerAppIpc,
+  registerBlockingIpc,
   registerEyesIpc,
   registerFocusIpc,
   registerOnlookerIpc,
@@ -18,13 +20,14 @@ import { FocusOverlay } from './overlay';
 import { pageUrl, preloadPath, registerAppScheme, serveAppScheme } from './pages';
 import { SettingsStore } from './settingsStore';
 import { TimeTracker } from './timeTracker';
-import { createTray } from './tray';
+import { createTray, type TrayAction } from './tray';
 
 let overlay: FocusOverlay | undefined;
 let guard: OnlookerGuard | undefined;
 let store: SettingsStore | undefined;
 let tracker: TimeTracker | undefined;
 let eyes: EyeBreaks | undefined;
+let blocker: AppBlocker | undefined;
 let activity: ActivityStore | undefined;
 let tray: Tray | undefined;
 let mainWindow: BrowserWindow | null = null;
@@ -89,11 +92,18 @@ function createMainWindow(): BrowserWindow {
   return window;
 }
 
-function openMainWindow(): void {
+/** Shows the window, on `page` if given (from the tray). */
+function openMainWindow(page?: string): void {
   if (!mainWindow || mainWindow.isDestroyed()) mainWindow = createMainWindow();
   if (mainWindow.isMinimized()) mainWindow.restore();
   mainWindow.show();
   mainWindow.focus();
+  if (page) {
+    const contents = mainWindow.webContents;
+    const send = (): void => contents.send(IpcChannel.showPage, page);
+    if (contents.isLoading()) contents.once('did-finish-load', send);
+    else send();
+  }
 }
 
 /** The first time the window is closed, say where MySpace went. */
@@ -120,7 +130,7 @@ function restyleTitleBar(): void {
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on('second-instance', openMainWindow);
+  app.on('second-instance', () => openMainWindow());
 
   void app.whenReady().then(async () => {
     serveAppScheme();
@@ -158,8 +168,17 @@ if (!app.requestSingleInstanceLock()) {
       setTimeout(() => eyeBreaks.act('now'), 3000);
     }
 
+    const nameOf = (path: string): string => tracker?.displayName(path) ?? path;
+    blocker = new AppBlocker(platform, saved.blocking, saved.blocking.session, nameOf, (persist) => {
+      store?.update((s) => {
+        s.blocking.session = persist;
+      });
+      if (blocker) broadcast(IpcChannel.blockingChanged, blocker.snapshot);
+    });
+    const blocking = registerBlockingIpc(blocker, store, platform, activity, nameOf, () => mainWindow);
+
     tray = createTray({
-      open: openMainWindow,
+      open: () => openMainWindow(),
       quit: () => app.quit(),
       switches: () => [
         { label: 'Focus blur', on: focus.state().enabled, set: (on) => focus.apply({ enabled: on }) },
@@ -173,13 +192,39 @@ if (!app.requestSingleInstanceLock()) {
         },
       ],
       actions: () => {
+        const items: TrayAction[] = [];
+        const b = blocking.state();
+        if (b.available) {
+          if (b.session) {
+            const until = b.session.endsAt
+              ? `until ${new Date(b.session.endsAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+              : 'until you end it';
+            items.push({ label: `Focus session ${until}`, enabled: false });
+            // Ending early takes a hold on the page, never one click.
+            items.push({ label: 'End focus session…', run: () => openMainWindow('apps') });
+          } else {
+            const lengths: [string, SessionMinutes][] = [
+              ['25 minutes', 25],
+              ['50 minutes', 50],
+              ['1 hour', 60],
+              ['2 hours', 120],
+              ['Until I end it', null],
+            ];
+            items.push({
+              label: 'Start a focus session',
+              submenu: lengths.map(([label, m]) => ({ label, run: () => blocking.start(m) })),
+            });
+          }
+        }
         const e = eyeBreaks.state();
-        if (!e.enabled) return [];
-        if (e.phase === 'paused') return [{ label: 'Resume eye breaks', run: () => eyeBreaks.act('resume') }];
-        return [
-          { label: 'Take an eye break now', run: () => eyeBreaks.act('now') },
-          { label: 'In a meeting: pause eye breaks for 1 hour', run: () => eyeBreaks.act('meeting') },
-        ];
+        if (e.enabled) {
+          if (e.phase === 'paused') items.push({ label: 'Resume eye breaks', run: () => eyeBreaks.act('resume') });
+          else {
+            items.push({ label: 'Take an eye break now', run: () => eyeBreaks.act('now') });
+            items.push({ label: 'In a meeting: pause eye breaks for 1 hour', run: () => eyeBreaks.act('meeting') });
+          }
+        }
+        return items;
       },
     });
 
@@ -195,7 +240,7 @@ if (!app.requestSingleInstanceLock()) {
     const devOnlooker = !app.isPackaged && process.env['MYSPACE_ONLOOKER'] === '1';
     if (saved.onlooker.enabled || devOnlooker) guard.setEnabled(true);
 
-    app.on('activate', openMainWindow);
+    app.on('activate', () => openMainWindow());
   });
 
   // The window only hides when closed, so this means the app is quitting anyway.
@@ -203,6 +248,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on('before-quit', () => {
     quitting = true;
     eyes?.dispose();
+    blocker?.dispose();
     tracker?.dispose(); // saves the session still running
     activity?.close();
     store?.flush();

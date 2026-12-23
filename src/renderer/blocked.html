@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'"
+    />
+    <title>MySpace</title>
+  </head>
+  <body>
+    <main class="notice" role="status">
+      <div class="badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22">
+          <circle cx="12" cy="12" r="8.5" />
+          <path d="M6 6l12 12" />
+        </svg>
+      </div>
+      <div class="text">
+        <h1 id="title"></h1>
+        <p id="detail"></p>
+      </div>
+    </main>
+    <script type="module" src="./blocked/blocked.ts"></script>
+  </body>
+</html>

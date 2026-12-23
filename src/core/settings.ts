@@ -4,6 +4,7 @@
 // A settings file can be old, hand-edited or damaged. Reading it never fails: each field that is
 // missing or wrong falls back to its default, the rest are kept, and every problem is reported.
 import type { DisplayKey } from './displays';
+import { MINUTES_PER_DAY, type AppRef, type BlockMode, type Schedule, type Session } from '../shared/ipc';
 import { DEFAULT_IDLE_MINUTES, IDLE_MINUTES } from './timeTracking';
 import type {
   BreakStyle,
@@ -39,6 +40,14 @@ export interface Settings {
     enabled: boolean;
     style: BreakStyle;
   };
+  blocking: {
+    mode: BlockMode;
+    blockList: AppRef[];
+    allowList: AppRef[];
+    schedules: Schedule[];
+    /** A session started by hand with an end time, kept so it survives a restart. */
+    session: Session | null;
+  };
   appearance: {
     theme: Theme;
   };
@@ -55,6 +64,7 @@ export function defaultSettings(): Settings {
     onlooker: { enabled: false, restore: 'auto', cardPlacement: 'all' },
     tracking: { enabled: false, idleMinutes: DEFAULT_IDLE_MINUTES },
     eyes: { enabled: false, style: 'card' },
+    blocking: { mode: 'block', blockList: [], allowList: [], schedules: [], session: null },
     appearance: { theme: 'system' },
     general: { trayNoteShown: false },
   };
@@ -93,6 +103,62 @@ class Reader {
     if (typeof value === 'boolean') return value;
     this.problems.push(`${path}: expected true or false`);
     return fallback;
+  }
+
+  /** A list whose items are each checked by `read`; bad items are skipped and reported. */
+  list<T>(value: unknown, path: string, what: string, read: (item: unknown) => T | null): T[] {
+    if (value === undefined) return [];
+    if (!Array.isArray(value)) {
+      this.problems.push(`${path}: expected a list`);
+      return [];
+    }
+    const out: T[] = [];
+    value.forEach((item: unknown, i) => {
+      const ok = read(item);
+      if (ok === null) this.problems.push(`${path}[${i}]: not ${what}, skipped`);
+      else out.push(ok);
+    });
+    return out;
+  }
+
+  apps(value: unknown, path: string): AppRef[] {
+    const seen = new Set<string>();
+    return this.list(value, path, 'an app', (item) => {
+      if (!isObj(item) || typeof item.path !== 'string' || typeof item.name !== 'string') return null;
+      const p = item.path.trim();
+      // A full Windows path to a program, at most 1024 characters.
+      if (p.length > 1024 || !/^[a-z]:\\.+\.exe$/i.test(p) || seen.has(p.toLowerCase())) return null;
+      seen.add(p.toLowerCase());
+      return { path: p, name: item.name.trim().slice(0, 100) || p };
+    });
+  }
+
+  schedules(value: unknown, path: string): Schedule[] {
+    const minute = (v: unknown): v is number =>
+      Number.isInteger(v) && (v as number) >= 0 && (v as number) < MINUTES_PER_DAY;
+    const items = this.list(value, path, 'a schedule', (item) => {
+      if (!isObj(item) || typeof item.id !== 'string' || !/^[\w-]{1,40}$/.test(item.id)) return null;
+      if (!minute(item.start) || !minute(item.end) || item.start === item.end) return null;
+      if (!Array.isArray(item.days) || !item.days.every((d) => Number.isInteger(d) && d >= 0 && d <= 6)) return null;
+      if (typeof item.enabled !== 'boolean') return null;
+      const days = [...new Set(item.days as number[])].sort((a, b) => a - b);
+      return { id: item.id, days, start: item.start, end: item.end, enabled: item.enabled };
+    });
+    return items.slice(0, 20);
+  }
+
+  session(value: unknown, path: string): Session | null {
+    if (value === undefined || value === null) return null;
+    const ok =
+      isObj(value) &&
+      Number.isFinite(value.startedAt) &&
+      Number.isFinite(value.endsAt) &&
+      (value.endsAt as number) > (value.startedAt as number);
+    if (!ok) {
+      this.problems.push(`${path}: not a session, ignored`);
+      return null;
+    }
+    return { startedAt: value.startedAt as number, endsAt: value.endsAt as number, scheduleId: null };
   }
 
   displays(value: unknown, path: string): DisplayKey[] {
@@ -138,6 +204,7 @@ export function parseSettings(raw: unknown): ParseResult {
   const onlooker = r.section(raw, 'onlooker');
   const tracking = r.section(raw, 'tracking');
   const eyes = r.section(raw, 'eyes');
+  const blocking = r.section(raw, 'blocking');
   const appearance = r.section(raw, 'appearance');
   const general = r.section(raw, 'general');
 
@@ -166,6 +233,13 @@ export function parseSettings(raw: unknown): ParseResult {
     eyes: {
       enabled: r.bool(eyes.enabled, d.eyes.enabled, 'eyes.enabled'),
       style: r.oneOf(eyes.style, ['card', 'screen', 'notification'] as const, d.eyes.style, 'eyes.style'),
+    },
+    blocking: {
+      mode: r.oneOf(blocking.mode, ['block', 'allow'] as const, d.blocking.mode, 'blocking.mode'),
+      blockList: r.apps(blocking.blockList, 'blocking.blockList'),
+      allowList: r.apps(blocking.allowList, 'blocking.allowList'),
+      schedules: r.schedules(blocking.schedules, 'blocking.schedules'),
+      session: r.session(blocking.session, 'blocking.session'),
     },
     appearance: {
       theme: r.oneOf(appearance.theme, ['system', 'light', 'dark'] as const, d.appearance.theme, 'appearance.theme'),

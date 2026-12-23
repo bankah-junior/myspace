@@ -30,7 +30,7 @@ export function serveAppScheme(): void {
   });
 }
 
-export type Page = 'index.html' | 'detector.html' | 'card.html' | 'break.html';
+export type Page = 'index.html' | 'detector.html' | 'card.html' | 'break.html' | 'blocked.html';
 
 export function pageUrl(page: Page, query: Record<string, string> = {}): string {
   const devServer = process.env['ELECTRON_RENDERER_URL'];

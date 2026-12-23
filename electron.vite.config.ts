@@ -32,6 +32,7 @@ export default defineConfig({
           detector: resolve('src/renderer/detector.html'),
           card: resolve('src/renderer/card.html'),
           break: resolve('src/renderer/break.html'),
+          blocked: resolve('src/renderer/blocked.html'),
         },
       },
     },

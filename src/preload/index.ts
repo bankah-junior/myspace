@@ -3,7 +3,12 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
 import {
   IpcChannel,
+  type AppChoice,
   type AppInfo,
+  type AppRef,
+  type BlockingChange,
+  type BlockingState,
+  type SessionMinutes,
   type EyeBreakAction,
   type EyeBreakChange,
   type EyeBreakState,
@@ -44,6 +49,17 @@ const api: MySpaceApi = {
   onEyeBreaksChanged: (listener) => subscribe(IpcChannel.eyesChanged, listener),
   eyeBreakAction: (action: EyeBreakAction) =>
     ipcRenderer.invoke(IpcChannel.eyesAction, action) as Promise<EyeBreakState>,
+  getBlocking: () => ipcRenderer.invoke(IpcChannel.getBlocking) as Promise<BlockingState>,
+  setBlocking: (change: BlockingChange) => ipcRenderer.invoke(IpcChannel.setBlocking, change) as Promise<BlockingState>,
+  onBlockingChanged: (listener) => subscribe(IpcChannel.blockingChanged, listener),
+  startSession: (minutes: SessionMinutes) =>
+    ipcRenderer.invoke(IpcChannel.startSession, minutes) as Promise<BlockingState>,
+  endSession: () => ipcRenderer.invoke(IpcChannel.endSession) as Promise<BlockingState>,
+  getAppChoices: () => ipcRenderer.invoke(IpcChannel.getAppChoices) as Promise<AppChoice[]>,
+  browseApp: () => ipcRenderer.invoke(IpcChannel.browseApp) as Promise<AppRef | null>,
+  getPathIcons: (paths: string[]) =>
+    ipcRenderer.invoke(IpcChannel.getPathIcons, paths) as Promise<Record<string, string>>,
+  onShowPage: (listener) => subscribe(IpcChannel.showPage, listener),
   getAppInfo: () => ipcRenderer.invoke(IpcChannel.getAppInfo) as Promise<AppInfo>,
   setTheme: (theme: Theme) => ipcRenderer.invoke(IpcChannel.setTheme, theme) as Promise<AppInfo>,
   revealSettingsFile: () => ipcRenderer.invoke(IpcChannel.revealSettings) as Promise<void>,
