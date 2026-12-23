@@ -1,5 +1,7 @@
 # Every push to main and every pull request: checks (types, lint, format, tests) and the build on all
-# three systems, then an unpacked app per system as a download, to try a change before it's merged.
+# three systems, then an unpacked app per system. On pull requests the app is attached to the run as a
+# download, to try a change before it's merged; pushes to main only check that it packages, which keeps
+# within the account's artifact storage.
 name: CI
 
 on:
@@ -53,10 +55,13 @@ jobs:
       - run: npm ci
       - run: npm run dist:dir
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request'
+        # A full artifact store shouldn't fail a change that packaged fine.
+        continue-on-error: true
         with:
           name: myspace-${{ runner.os }}-unpacked
           path: |
             dist/*-unpacked/
             dist/mac*/
-          retention-days: 7
+          retention-days: 3
           if-no-files-found: error
