@@ -103,5 +103,7 @@ export function loosens(before: BlockRules, after: BlockRules): boolean {
   } else {
     if (!same(before.allowList, after.allowList) || !same(before.blockList, after.blockList)) return true;
   }
+  const sites = new Set(after.sites);
+  if (before.sites.some((d) => !sites.has(d))) return true;
   return JSON.stringify(before.schedules) !== JSON.stringify(after.schedules);
 }

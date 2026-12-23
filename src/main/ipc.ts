@@ -340,14 +340,14 @@ export function registerEyesIpc(eyes: EyeBreaks, store: SettingsStore): EyeContr
 /** Checks a blocking change with the same rules as the settings file: any problem rejects it. */
 function parseBlockingChange(value: unknown, current: BlockRules): BlockRules {
   const v = asObject(value, 'blocking change');
-  const allowed = ['mode', 'blockList', 'allowList', 'schedules'];
+  const allowed = ['mode', 'blockList', 'allowList', 'schedules', 'sites'];
   const unknown = Object.keys(v).filter((k) => !allowed.includes(k));
   if (unknown.length) throw new Error(`unknown blocking fields: ${unknown.join(', ')}`);
   const merged = { ...current, ...v };
   const { settings, problems } = parseSettings({ blocking: merged });
   if (problems.length) throw new Error(problems.join('; '));
-  const { mode, blockList, allowList, schedules } = settings.blocking;
-  return { mode, blockList, allowList, schedules };
+  const { mode, blockList, allowList, schedules, sites } = settings.blocking;
+  return { mode, blockList, allowList, schedules, sites };
 }
 
 export interface BlockingController extends Controller<BlockingChange, BlockingState> {

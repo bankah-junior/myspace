@@ -5,6 +5,7 @@
 // missing or wrong falls back to its default, the rest are kept, and every problem is reported.
 import type { DisplayKey } from './displays';
 import { MINUTES_PER_DAY, type AppRef, type BlockMode, type Schedule, type Session } from '../shared/ipc';
+import { normalizeDomain } from '../shared/sites';
 import { DEFAULT_IDLE_MINUTES, IDLE_MINUTES } from './timeTracking';
 import type {
   BreakStyle,
@@ -45,6 +46,7 @@ export interface Settings {
     blockList: AppRef[];
     allowList: AppRef[];
     schedules: Schedule[];
+    sites: string[];
     /** A session started by hand with an end time, kept so it survives a restart. */
     session: Session | null;
   };
@@ -64,7 +66,7 @@ export function defaultSettings(): Settings {
     onlooker: { enabled: false, restore: 'auto', cardPlacement: 'all' },
     tracking: { enabled: false, idleMinutes: DEFAULT_IDLE_MINUTES },
     eyes: { enabled: false, style: 'card' },
-    blocking: { mode: 'block', blockList: [], allowList: [], schedules: [], session: null },
+    blocking: { mode: 'block', blockList: [], allowList: [], schedules: [], sites: [], session: null },
     appearance: { theme: 'system' },
     general: { trayNoteShown: false },
   };
@@ -145,6 +147,16 @@ class Reader {
       return { id: item.id, days, start: item.start, end: item.end, enabled: item.enabled };
     });
     return items.slice(0, 20);
+  }
+
+  sites(value: unknown, path: string): string[] {
+    const seen = new Set<string>();
+    return this.list(value, path, 'a website', (item) => {
+      const d = typeof item === 'string' ? normalizeDomain(item) : null;
+      if (!d || d !== item || seen.has(d)) return null;
+      seen.add(d);
+      return d;
+    }).slice(0, 500);
   }
 
   session(value: unknown, path: string): Session | null {
@@ -239,6 +251,7 @@ export function parseSettings(raw: unknown): ParseResult {
       blockList: r.apps(blocking.blockList, 'blocking.blockList'),
       allowList: r.apps(blocking.allowList, 'blocking.allowList'),
       schedules: r.schedules(blocking.schedules, 'blocking.schedules'),
+      sites: r.sites(blocking.sites, 'blocking.sites'),
       session: r.session(blocking.session, 'blocking.session'),
     },
     appearance: {

@@ -11,7 +11,7 @@ import { OverviewPage } from './pages/OverviewPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { TimePage } from './pages/TimePage';
-import { UpcomingPage } from './pages/UpcomingPage';
+import { WebPage } from './pages/WebPage';
 
 export function App(): React.JSX.Element {
   const [page, setPage] = useState<PageId>('overview');
@@ -64,7 +64,7 @@ export function App(): React.JSX.Element {
         {page === 'time' && <TimePage {...time} />}
         {page === 'eyes' && <EyesPage {...eyes} />}
         {page === 'apps' && <AppsPage {...blocking} />}
-        {page === 'web' && <UpcomingPage id={page} />}
+        {page === 'web' && <WebPage {...blocking} onNavigate={setPage} />}
         {page === 'settings' && <SettingsPage {...app} />}
       </main>
     </div>
@@ -143,7 +143,6 @@ const GROUPS: { id: NavItem['group']; label?: string }[] = [
   { id: 'protect', label: 'Protect' },
   { id: 'wellbeing', label: 'Wellbeing' },
   { id: 'insights', label: 'Insights' },
-  { id: 'upcoming', label: 'Upcoming' },
 ];
 
 function Sidebar({
@@ -168,7 +167,6 @@ function Sidebar({
       >
         <Icon name={n.icon} />
         <span className="nav-label">{n.label}</span>
-        {n.group === 'upcoming' && <span className="chip-soon">Soon</span>}
       </button>
     );
   };

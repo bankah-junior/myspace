@@ -13,6 +13,7 @@ import type { FrontApp, Platform } from '../platform';
 import type { BlockingState, BlockRules, Session, SessionMinutes } from '../shared/ipc';
 import { BlockNotice } from './blockNotice';
 import { log } from './log';
+import type { SiteStatus } from './siteBlocker';
 
 /** How often the app in front is checked during a session. */
 const CHECK_MS = 300;
@@ -35,6 +36,8 @@ export class AppBlocker {
   private lastSweep = 0;
   private readonly notice = new BlockNotice();
   private readonly ctx: BlockContext;
+  /** Website blocking's state, shown with the session (set once the site blocker exists). */
+  siteStatus: () => SiteStatus = () => ({ sitesAvailable: false, sitesUnavailableReason: null, sitesActive: false });
 
   constructor(
     private readonly platform: Platform,
@@ -63,6 +66,7 @@ export class AppBlocker {
       nextScheduleAt: nextScheduleStart(this.rules.schedules, Date.now()),
       blockedCount: this.blockedCount,
       lastBlocked: this.lastBlocked,
+      ...this.siteStatus(),
     };
   }
 

@@ -12,7 +12,6 @@ import {
 } from '../hooks';
 import { appTotals, formatDuration } from '../timeFormat';
 import type { PageId } from '../nav';
-import { UPCOMING, UPCOMING_ORDER } from './upcoming';
 
 interface Props {
   focus: ReturnType<typeof useFocus>;
@@ -212,27 +211,6 @@ export function OverviewPage({ focus, guard, time, eyes, blocking, onNavigate }:
           <ScreenMap displays={f.displays} active={f.enabled} compact />
         </section>
       )}
-
-      <section className="on-the-way">
-        <div className="section-title">
-          <h3>On the way</h3>
-          <span className="muted small">Upcoming features, in the order they’re planned</span>
-        </div>
-        <div className="soon-row">
-          {UPCOMING_ORDER.map((id) => {
-            const u = UPCOMING[id];
-            return (
-              <button key={id} type="button" className="soon-card" onClick={() => onNavigate(id)}>
-                <span className="soon-icon">
-                  <Icon name={u.icon} size={18} />
-                </span>
-                <span className="soon-title">{u.title}</span>
-                <span className="soon-meta">{u.milestone}</span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
     </div>
   );
 }
@@ -247,10 +225,12 @@ function SessionBanner({
   if (!b) return null;
   const s = b.session;
   const count = b.mode === 'block' ? b.blockList.length : b.allowList.length;
-  const list =
+  const apps =
     b.mode === 'block'
-      ? `${count} ${count === 1 ? 'app' : 'apps'} on your block list`
-      : `only ${count} allowed ${count === 1 ? 'app' : 'apps'}`;
+      ? `${count} ${count === 1 ? 'app' : 'apps'}`
+      : `all but ${count} allowed ${count === 1 ? 'app' : 'apps'}`;
+  const siteCount = b.sitesAvailable ? b.sites.length : 0;
+  const list = siteCount ? `${apps} and ${siteCount} ${siteCount === 1 ? 'site' : 'sites'}` : apps;
   const until = s?.endsAt
     ? `until ${new Date(s.endsAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`
     : 'until you end it';

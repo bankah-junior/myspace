@@ -71,20 +71,22 @@ Each feature: what the user gets, how it behaves, and what it needs from the ope
 
 ## F5 — Website blocking
 
-**User gets:** chosen domains are unreachable during focus time, in every browser.
+**User gets:** chosen sites don't load during a focus session (the same sessions and schedules as F2), in every browser that uses Windows' proxy settings.
 
 **Behaviour**
 
-- Block list of domains (subdomains included), switched on and off with focus time.
-- A blocked site shows the browser's own "can't reach" page (first version).
+- A list of domains, subdomains included (youtube.com also blocks m.youtube.com). Typed addresses are cleaned up ("https://www.youtube.com/watch" becomes youtube.com). Presets add common groups: Social, Video, News.
+- During a session with sites listed, MySpace sets the user's proxy **setup script** (per user, no admin) to a PAC script served by MySpace on 127.0.0.1. The script sends only the listed sites to MySpace; every other site connects directly, as before.
+- MySpace's local server never forwards anything. A secure (https) request is refused, so the browser shows its own "can't connect" page (MySpace never looks inside secure traffic). A plain http request gets a short "blocked until 11:30" page.
+- The setting is removed when the session ends and when MySpace quits. If MySpace crashes, browsers can't fetch the script and connect directly; the next start removes the leftover setting.
+- If the user already uses a proxy server or a setup script (common at work), website blocking doesn't run and says why: MySpace never overwrites someone else's proxy settings.
+- During a session sites can be added, not removed.
 
-**Needs from the OS:** this is the hardest feature. Options, all needing admin rights at least once:
+**Works in:** Chrome, Edge, Brave, Opera, and Firefox with its default "Use system proxy settings". Other apps that use Windows' proxy settings are covered too.
 
-- **hosts file** (simplest; needs elevation for each change; browsers using DNS-over-HTTPS can bypass it),
-- **local DNS filter** (needs a privileged service),
-- **browser extension** (no admin; one per browser; easy to disable).
+**Limits:** a browser set to its own proxy settings, a VPN with its own proxy, or changing the proxy setting by hand gets around it. It's a nudge for focus, not a lock.
 
-Decision pending: see [risks and open questions](05-risks-and-open-questions.md#q1-website-blocking-mechanism).
+**Needs from the OS (Windows):** the per-user Internet settings (`HKCU\...\Internet Settings\AutoConfigURL`) and the "settings changed" notice to running apps (`InternetSetOptionW`). No admin rights, no driver, nothing installed.
 
 ## F6 — Onlooker guard
 

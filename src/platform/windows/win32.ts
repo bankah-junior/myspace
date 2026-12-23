@@ -119,6 +119,21 @@ export const RegQueryValueExW = advapi32.func(
 
 export const RegCloseKey = advapi32.func('int32_t __stdcall RegCloseKey(intptr_t hKey)') as (key: number) => number;
 
+export const RegSetValueExW = advapi32.func(
+  'int32_t __stdcall RegSetValueExW(intptr_t hKey, const char16_t *lpValueName, uint32_t Reserved, uint32_t dwType, const void *lpData, uint32_t cbData)',
+) as (key: number, name: string, reserved: number, type: number, data: Buffer, size: number) => number;
+
+export const RegDeleteValueW = advapi32.func(
+  'int32_t __stdcall RegDeleteValueW(intptr_t hKey, const char16_t *lpValueName)',
+) as (key: number, name: string) => number;
+
+const wininet = koffi.load('wininet.dll');
+
+/** Tells running apps that the Internet settings changed (INTERNET_OPTION_SETTINGS_CHANGED, REFRESH). */
+export const InternetSetOptionW = wininet.func(
+  'int __stdcall InternetSetOptionW(intptr_t hInternet, uint32_t dwOption, void *lpBuffer, uint32_t dwBufferLength)',
+) as (handle: number, option: number, buffer: null, length: number) => number;
+
 const shell32 = koffi.load('shell32.dll');
 
 export const SHQueryUserNotificationState = shell32.func(
@@ -153,6 +168,12 @@ export const QUNS_PRESENTATION_MODE = 4;
 /** HKEY_CURRENT_USER as a sign-extended handle. */
 export const HKEY_CURRENT_USER = -0x7fffffff;
 export const KEY_READ = 0x20019;
+export const KEY_SET_VALUE = 0x2;
+export const REG_SZ = 1;
+export const REG_DWORD = 4;
+export const ERROR_FILE_NOT_FOUND = 2;
+export const INTERNET_OPTION_REFRESH = 37;
+export const INTERNET_OPTION_SETTINGS_CHANGED = 39;
 export const ERROR_SUCCESS = 0;
 export const HWND_TOPMOST = -1;
 export const HWND_NOTOPMOST = -2;

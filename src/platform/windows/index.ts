@@ -1,5 +1,5 @@
 // Windows adapter. Proven on Windows 11 21H2 in spikes/electron-overlay.
-import type { BlurKind, ForegroundWindow, FrontApp, Platform, WindowId } from '../types';
+import type { BlurKind, ForegroundWindow, FrontApp, Platform, ProxySettings, WindowId } from '../types';
 import * as w from './win32';
 
 function describe(id: WindowId): ForegroundWindow {
@@ -119,6 +119,25 @@ function inUse(parent: number, name: string): boolean {
   } finally {
     w.RegCloseKey(key);
   }
+}
+
+// The current user's Internet options (what Settings > Network > Proxy shows). Per user: no admin.
+const INTERNET_SETTINGS = 'Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings';
+
+function dword(key: number, name: string): number | null {
+  const data = Buffer.alloc(4);
+  const size = [4];
+  const type = [0];
+  if (w.RegQueryValueExW(key, name, null, type, data, size) !== w.ERROR_SUCCESS || type[0] !== w.REG_DWORD) return null;
+  return data.readUInt32LE(0);
+}
+
+function text(key: number, name: string): string | null {
+  const data = Buffer.alloc(4096);
+  const size = [data.length];
+  const type = [0];
+  if (w.RegQueryValueExW(key, name, null, type, data, size) !== w.ERROR_SUCCESS || type[0] !== w.REG_SZ) return null;
+  return data.toString('utf16le', 0, size[0] ?? 0).replace(/\0+$/, '') || null;
 }
 
 /** Whether any app but the excluded ones is using `capability` ("microphone" or "webcam") now. */
@@ -245,6 +264,42 @@ export const windowsPlatform: Platform = {
     // MySpace's own camera use (the onlooker guard) is not a call.
     const self = new Set([process.execPath.replace(/\\/g, '#').toLowerCase()]);
     return capabilityInUse('microphone', self) || capabilityInUse('webcam', self);
+  },
+
+  proxySettings(): ProxySettings | null {
+    const key = openKey(w.HKEY_CURRENT_USER, INTERNET_SETTINGS);
+    if (!key) return null;
+    try {
+      return { manualProxy: dword(key, 'ProxyEnable') === 1, pacUrl: text(key, 'AutoConfigURL') };
+    } finally {
+      w.RegCloseKey(key);
+    }
+  },
+
+  setPacUrl(url: string | null): boolean {
+    const out = [0];
+    if (
+      w.RegOpenKeyExW(w.HKEY_CURRENT_USER, INTERNET_SETTINGS, 0, w.KEY_READ | w.KEY_SET_VALUE, out) !== w.ERROR_SUCCESS
+    ) {
+      return false;
+    }
+    const key = out[0] ?? 0;
+    let ok: boolean;
+    try {
+      if (url === null) {
+        const r = w.RegDeleteValueW(key, 'AutoConfigURL');
+        ok = r === w.ERROR_SUCCESS || r === w.ERROR_FILE_NOT_FOUND;
+      } else {
+        const data = Buffer.from(`${url}\0`, 'utf16le');
+        ok = w.RegSetValueExW(key, 'AutoConfigURL', 0, w.REG_SZ, data, data.length) === w.ERROR_SUCCESS;
+      }
+    } finally {
+      w.RegCloseKey(key);
+    }
+    // Browsers and other apps re-read their proxy settings on these two notices.
+    w.InternetSetOptionW(0, w.INTERNET_OPTION_SETTINGS_CHANGED, null, 0);
+    w.InternetSetOptionW(0, w.INTERNET_OPTION_REFRESH, null, 0);
+    return ok;
   },
 
   placeBelow(overlay: WindowId, target: WindowId): boolean {

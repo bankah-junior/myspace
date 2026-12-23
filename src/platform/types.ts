@@ -21,6 +21,14 @@ export interface FrontApp {
 
 export type BlurKind = 'blur' | 'acrylic';
 
+/** The user's own proxy settings, as Windows' Internet options hold them. */
+export interface ProxySettings {
+  /** "Use a proxy server" is on. */
+  manualProxy: boolean;
+  /** "Use setup script": its address, or null. */
+  pacUrl: string | null;
+}
+
 export interface Platform {
   readonly name: 'windows' | 'linux' | 'macos' | 'unsupported';
   /** Whether overlays can be kept below the front window on this OS. */
@@ -47,6 +55,10 @@ export interface Platform {
   minimizeApp(app: FrontApp): number;
   /** Apps with a visible window, as on the taskbar (Store apps resolve to the real app). */
   openApps(): FrontApp[];
+  /** The current user's proxy settings, or null if they can't be read. */
+  proxySettings(): ProxySettings | null;
+  /** Sets (or with null, removes) the user's setup script address and tells running apps. */
+  setPacUrl(url: string | null): boolean;
   /** Puts `overlay` directly below `target` without activating it. False if the OS refused. */
   placeBelow(overlay: WindowId, target: WindowId): boolean;
   /** Turns on a blur behind `overlay`. False if the OS refused. */

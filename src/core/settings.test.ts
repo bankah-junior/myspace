@@ -17,6 +17,7 @@ const full: Settings = {
     blockList: [{ path: 'C:\\Games\\Steam.exe', name: 'Steam' }],
     allowList: [{ path: 'C:\\Code\\Code.exe', name: 'Visual Studio Code' }],
     schedules: [{ id: 'mornings', days: [1, 2, 3, 4, 5], start: 540, end: 720, enabled: true }],
+    sites: ['youtube.com', 'reddit.com'],
     session: { startedAt: 1000, endsAt: 2000, scheduleId: null },
   },
   appearance: { theme: 'dark' },
@@ -56,6 +57,7 @@ describe('parseSettings', () => {
       blockList: [],
       allowList: [],
       schedules: [],
+      sites: [],
       session: null,
     });
     const r = parseSettings({
@@ -70,6 +72,7 @@ describe('parseSettings', () => {
           { id: 'a', days: [5, 1, 1], start: 540, end: 720, enabled: true },
           { id: 'b', days: [1], start: 540, end: 540, enabled: true },
         ],
+        sites: ['youtube.com', 'YouTube.com', 'not a site'],
         session: { startedAt: 10, endsAt: 5 },
       },
     });
@@ -78,12 +81,15 @@ describe('parseSettings', () => {
       blockList: [{ path: 'C:\\Games\\Steam.exe', name: 'Steam' }],
       allowList: [],
       schedules: [{ id: 'a', days: [1, 5], start: 540, end: 720, enabled: true }],
+      sites: ['youtube.com'],
       session: null,
     });
     expect(r.problems).toEqual([
       'blocking.blockList[1]: not an app, skipped',
       'blocking.blockList[2]: not an app, skipped',
       'blocking.schedules[1]: not a schedule, skipped',
+      'blocking.sites[1]: not a website, skipped',
+      'blocking.sites[2]: not a website, skipped',
       'blocking.session: not a session, ignored',
     ]);
   });

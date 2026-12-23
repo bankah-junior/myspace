@@ -75,4 +75,5 @@ No network access is needed by any feature ([ADR-004](adr/ADR-004-local-only-no-
 
 - Renderer is sandboxed; a strict Content-Security-Policy is set in `index.html`.
 - The preload exposes named functions only, never `ipcRenderer` itself.
-- The future privileged helper accepts a small, validated set of commands from the app only.
+- No privileged helper: website blocking uses the per-user proxy setting. Its local server listens on 127.0.0.1 only, answers loopback clients only, and never forwards a request, so it can't be used as a proxy.
+- MySpace only removes a proxy setting it set itself (its own script address), and never changes one the user set.

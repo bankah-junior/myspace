@@ -100,6 +100,8 @@ export interface BlockRules {
   blockList: AppRef[];
   allowList: AppRef[];
   schedules: Schedule[];
+  /** Blocked websites (domains, subdomains included), during the same sessions. */
+  sites: string[];
 }
 
 export interface Session {
@@ -125,6 +127,11 @@ export interface BlockingState extends BlockRules {
   /** This session: how many times an app was blocked, and the last one. */
   blockedCount: number;
   lastBlocked: string | null;
+  /** Website blocking: whether it can run here, and why not. */
+  sitesAvailable: boolean;
+  sitesUnavailableReason: string | null;
+  /** Sites are being blocked right now. */
+  sitesActive: boolean;
 }
 
 export type BlockingChange = Partial<BlockRules>;

@@ -31,6 +31,7 @@ const rules = (over: Partial<BlockRules> = {}): BlockRules => ({
   blockList: [],
   allowList: [],
   schedules: [],
+  sites: [],
   ...over,
 });
 const app = (path: string) => ({ path, name: path });
@@ -113,6 +114,9 @@ describe('blocking', () => {
     expect(loosens(before, rules({ blockList: [], allowList: [app('X')] }))).toBe(true);
     expect(loosens(before, { ...before, mode: 'allow' })).toBe(true);
     expect(loosens(before, { ...before, schedules: [weekdays(0, 60)] })).toBe(true);
+    const sites = rules({ sites: ['x.com'] });
+    expect(loosens(sites, rules({ sites: ['x.com', 'youtube.com'] }))).toBe(false);
+    expect(loosens(sites, rules({ sites: [] }))).toBe(true);
     const allow = rules({ mode: 'allow', allowList: [app('X')] });
     expect(loosens(allow, { ...allow, allowList: [app('X'), app('Y')] })).toBe(true);
   });

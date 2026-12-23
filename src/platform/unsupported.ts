@@ -15,6 +15,8 @@ export const unsupportedPlatform: Platform = {
   callActive: () => false,
   minimizeApp: () => 0,
   openApps: () => [],
+  proxySettings: () => null,
+  setPacUrl: () => false,
   placeBelow: () => false,
   setBlur: () => false,
 };

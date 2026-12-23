@@ -4,6 +4,7 @@ import { IpcChannel, type SessionMinutes } from '../shared/ipc';
 import { ActivityStore } from './activityStore';
 import { appIcon } from './appIcon';
 import { AppBlocker } from './appBlocker';
+import { SiteBlocker } from './siteBlocker';
 import { EyeBreaks } from './eyeBreaks';
 import {
   broadcast,
@@ -28,6 +29,7 @@ let store: SettingsStore | undefined;
 let tracker: TimeTracker | undefined;
 let eyes: EyeBreaks | undefined;
 let blocker: AppBlocker | undefined;
+let sites: SiteBlocker | undefined;
 let activity: ActivityStore | undefined;
 let tray: Tray | undefined;
 let mainWindow: BrowserWindow | null = null;
@@ -169,12 +171,23 @@ if (!app.requestSingleInstanceLock()) {
     }
 
     const nameOf = (path: string): string => tracker?.displayName(path) ?? path;
+    sites = new SiteBlocker(platform, () => {
+      if (blocker) broadcast(IpcChannel.blockingChanged, blocker.snapshot);
+    });
     blocker = new AppBlocker(platform, saved.blocking, saved.blocking.session, nameOf, (persist) => {
       store?.update((s) => {
         s.blocking.session = persist;
       });
-      if (blocker) broadcast(IpcChannel.blockingChanged, blocker.snapshot);
+      if (blocker) {
+        // One focus session blocks both apps and sites.
+        sites?.sync(blocker.snapshot.session, blocker.currentRules.sites);
+        broadcast(IpcChannel.blockingChanged, blocker.snapshot);
+      }
     });
+    const siteBlocker = sites;
+    blocker.siteStatus = () => siteBlocker.status;
+    // The constructor may have restored a session before `blocker` was set.
+    siteBlocker.sync(blocker.snapshot.session, blocker.currentRules.sites);
     const blocking = registerBlockingIpc(blocker, store, platform, activity, nameOf, () => mainWindow);
 
     tray = createTray({
@@ -249,6 +262,7 @@ if (!app.requestSingleInstanceLock()) {
     quitting = true;
     eyes?.dispose();
     blocker?.dispose();
+    sites?.dispose(); // removes the proxy setting
     tracker?.dispose(); // saves the session still running
     activity?.close();
     store?.flush();

@@ -50,8 +50,11 @@ Milestones in order. Each ends with something that runs. Platform order: Windows
 
 ## M6 — Website blocking
 
-- Decide the mechanism (Q1 in [risks](05-risks-and-open-questions.md))
-- Privileged helper if needed; install and uninstall cleanly
+- [x] Mechanism decided (Q1): a per-user proxy setup script served by MySpace, no admin
+- [x] Rules (`core/siteBlocking.ts`, `shared/sites.ts`): domains, subdomains, presets, the PAC script
+- [x] Local server: refuses blocked sites, never forwards; setting removed at session end, on quit, and after a crash
+- [x] Page with presets; Overview banner counts sites; the Upcoming section is gone
+- **Done when:** a week of sessions in Chrome, Edge and Firefox blocks every listed site and nothing else (not yet checked)
 
 ## M7 — Ship Windows 1.0
 
