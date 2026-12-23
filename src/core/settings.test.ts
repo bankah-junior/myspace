@@ -6,6 +6,7 @@ const full: Settings = {
   focus: {
     enabled: true,
     mode: 'dim',
+    follow: 'hover',
     exemptDisplays: [{ id: 7, label: 'DELL P2419H', width: 1366, height: 768 }],
   },
   onlooker: { enabled: true, restore: 'manual', cardPlacement: 'main' },
@@ -16,6 +17,13 @@ describe('parseSettings', () => {
   it('reads back what was saved', () => {
     const r = parseSettings(JSON.parse(JSON.stringify(full)));
     expect(r).toEqual({ settings: full, problems: [] });
+  });
+
+  it('follows the active window unless hover was chosen', () => {
+    expect(defaultSettings().focus.follow).toBe('click');
+    const r = parseSettings({ focus: { follow: 'eyes' } });
+    expect(r.settings.focus.follow).toBe('click');
+    expect(r.problems).toEqual(['focus.follow: "eyes" is not one of click, hover']);
   });
 
   it('uses defaults for an empty file', () => {

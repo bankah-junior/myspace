@@ -2,6 +2,10 @@
 import type { BlurKind, ForegroundWindow, Platform, WindowId } from '../types';
 import * as w from './win32';
 
+function describe(id: WindowId): ForegroundWindow {
+  return { id, className: className(id), processId: processId(id), topmost: isTopmost(id) };
+}
+
 function className(hwnd: WindowId): string {
   const buf = Buffer.alloc(512);
   const length = w.GetClassNameW(hwnd, buf, 256);
@@ -30,8 +34,26 @@ export const windowsPlatform: Platform = {
 
   foregroundWindow(): ForegroundWindow | null {
     const id = Number(w.GetForegroundWindow());
-    if (!id) return null;
-    return { id, className: className(id), processId: processId(id), topmost: isTopmost(id) };
+    return id ? describe(id) : null;
+  },
+
+  windowUnderCursor(): ForegroundWindow | null {
+    const point: { x?: number; y?: number } = {};
+    if (!w.GetCursorPos(point)) return null; // e.g. on the secure desktop (lock screen, UAC)
+    // Click-through windows (our overlays) are skipped by WindowFromPoint. A child control, menu or
+    // dropdown is traced back to the app window that owns it, so opening a menu doesn't move the focus.
+    const hit = Number(w.WindowFromPoint({ x: point.x ?? 0, y: point.y ?? 0 }));
+    const id = hit ? Number(w.GetAncestor(hit, w.GA_ROOTOWNER)) || hit : 0;
+    return id ? describe(id) : null;
+  },
+
+  raise(target: WindowId): boolean {
+    // Windows ignores HWND_TOP from an app that isn't in front. Making the window topmost and then
+    // not topmost leaves it at the front of ordinary windows, still without activating it.
+    const flags = w.SWP_NOMOVE | w.SWP_NOSIZE | w.SWP_NOACTIVATE;
+    const up = w.SetWindowPos(target, w.HWND_TOPMOST, 0, 0, 0, 0, flags) !== 0;
+    const down = w.SetWindowPos(target, w.HWND_NOTOPMOST, 0, 0, 0, 0, flags) !== 0;
+    return up && down;
   },
 
   placeBelow(overlay: WindowId, target: WindowId): boolean {

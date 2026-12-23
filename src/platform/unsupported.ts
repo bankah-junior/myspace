@@ -7,6 +7,8 @@ export const unsupportedPlatform: Platform = {
   supportsBlur: false,
   windowId: () => 0,
   foregroundWindow: () => null,
+  windowUnderCursor: () => null,
+  raise: () => false,
   placeBelow: () => false,
   setBlur: () => false,
 };

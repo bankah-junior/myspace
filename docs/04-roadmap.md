@@ -21,6 +21,7 @@ Milestones in order. Each ends with something that runs. Platform order: Windows
 - [x] Settings file with validation: each bad field falls back to its default, a damaged file is kept aside (`src/core/settings.ts`, `src/main/settingsStore.ts`)
 - [x] Saved: focus blur on/off, blur/dim, exempt screens, onlooker guard on/off, restore mode, card placement, theme
 - [x] Redesigned main window: sidebar, Overview, Focus blur, Onlooker guard, Settings, and Upcoming pages with previews
+- [x] Choose which window stays sharp: the one you click (default) or the one under the mouse
 - [ ] Blur strength and tint
 - [ ] Start with Windows (optional)
 

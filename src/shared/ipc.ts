@@ -3,6 +3,9 @@
 
 export type OverlayMode = 'blur' | 'dim';
 
+/** Which window stays sharp: the one you clicked (Windows' active window) or the one under the mouse. */
+export type FollowMode = 'click' | 'hover';
+
 export interface DisplayInfo {
   /** The OS's id for this screen while it stays connected. */
   id: number;
@@ -23,6 +26,7 @@ export interface DisplayInfo {
 export interface FocusState {
   enabled: boolean;
   mode: OverlayMode;
+  follow: FollowMode;
   /** False when this OS (or this build of it) can't blur; the overlay then dims. */
   blurAvailable: boolean;
   platform: string;
@@ -32,6 +36,7 @@ export interface FocusState {
 export interface FocusChange {
   enabled?: boolean;
   mode?: OverlayMode;
+  follow?: FollowMode;
   /** Keep one screen sharp (`exempt: true`) or blur it again (`exempt: false`). */
   display?: { id: number; exempt: boolean };
 }

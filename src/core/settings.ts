@@ -4,7 +4,7 @@
 // A settings file can be old, hand-edited or damaged. Reading it never fails: each field that is
 // missing or wrong falls back to its default, the rest are kept, and every problem is reported.
 import type { DisplayKey } from './displays';
-import type { CardPlacement, OverlayMode, RestoreMode, Theme } from '../shared/ipc';
+import type { CardPlacement, FollowMode, OverlayMode, RestoreMode, Theme } from '../shared/ipc';
 
 export const SETTINGS_VERSION = 1;
 
@@ -13,6 +13,7 @@ export interface Settings {
   focus: {
     enabled: boolean;
     mode: OverlayMode;
+    follow: FollowMode;
     /** Screens kept sharp. Empty: every screen is blurred. */
     exemptDisplays: DisplayKey[];
   };
@@ -29,7 +30,7 @@ export interface Settings {
 export function defaultSettings(): Settings {
   return {
     version: SETTINGS_VERSION,
-    focus: { enabled: false, mode: 'blur', exemptDisplays: [] },
+    focus: { enabled: false, mode: 'blur', follow: 'click', exemptDisplays: [] },
     onlooker: { enabled: false, restore: 'auto', cardPlacement: 'all' },
     appearance: { theme: 'system' },
   };
@@ -118,6 +119,7 @@ export function parseSettings(raw: unknown): ParseResult {
     focus: {
       enabled: r.bool(focus.enabled, d.focus.enabled, 'focus.enabled'),
       mode: r.oneOf(focus.mode, ['blur', 'dim'] as const, d.focus.mode, 'focus.mode'),
+      follow: r.oneOf(focus.follow, ['click', 'hover'] as const, d.focus.follow, 'focus.follow'),
       exemptDisplays: r.displays(focus.exemptDisplays, 'focus.exemptDisplays'),
     },
     onlooker: {

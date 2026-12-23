@@ -22,6 +22,10 @@ export interface Platform {
   /** Converts Electron's `getNativeWindowHandle()` buffer to a WindowId. */
   windowId(nativeHandle: Buffer): WindowId;
   foregroundWindow(): ForegroundWindow | null;
+  /** The app window under the mouse pointer (a menu or child control counts as its app's window). */
+  windowUnderCursor(): ForegroundWindow | null;
+  /** Brings `target` to the front of ordinary windows without activating it. False if the OS refused. */
+  raise(target: WindowId): boolean;
   /** Puts `overlay` directly below `target` without activating it. False if the OS refused. */
   placeBelow(overlay: WindowId, target: WindowId): boolean;
   /** Turns on a blur behind `overlay`. False if the OS refused. */

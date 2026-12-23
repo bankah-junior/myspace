@@ -7,10 +7,23 @@ import type { useFocus } from '../hooks';
 
 type Props = ReturnType<typeof useFocus>;
 
+const CLICK_FACTS = [
+  'Follows the window you click or switch to.',
+  'Steps aside when you’re on the desktop.',
+  'Never takes your clicks or keyboard.',
+];
+
+const HOVER_FACTS = [
+  'Rest the mouse on a window for a moment and it comes to the front, sharp.',
+  'Your typing still goes to the window you last clicked.',
+  'Over the desktop or taskbar, the last window stays sharp.',
+];
+
 export function FocusPage({ focus, setFocus, error }: Props): React.JSX.Element {
   const enabled = focus?.enabled ?? false;
   const displays = focus?.displays ?? [];
   const exemptCount = displays.filter((d) => d.exempt).length;
+  const follow = focus?.follow ?? 'click';
 
   return (
     <div className="page">
@@ -30,7 +43,7 @@ export function FocusPage({ focus, setFocus, error }: Props): React.JSX.Element 
               <h2>{enabled ? 'Focus blur is on' : 'Focus blur is off'}</h2>
               <p className="muted">
                 {enabled
-                  ? `Only the window in front is sharp${exemptCount ? `, plus ${exemptCount} screen${exemptCount > 1 ? 's' : ''} you keep sharp` : ''}.`
+                  ? `Only the window ${follow === 'hover' ? 'under the mouse' : 'in front'} is sharp${exemptCount ? `, plus ${exemptCount} screen${exemptCount > 1 ? 's' : ''} you keep sharp` : ''}.`
                   : 'Turn it on to soften everything behind the window you’re working in.'}
               </p>
             </div>
@@ -70,17 +83,24 @@ export function FocusPage({ focus, setFocus, error }: Props): React.JSX.Element 
         </section>
 
         <section className="panel">
-          <h3>How it follows you</h3>
+          <h3>Which window stays sharp</h3>
+          <p className="muted">What MySpace follows as you work.</p>
+          <Segmented
+            label="Which window stays sharp"
+            value={focus?.follow}
+            disabled={!focus}
+            onChange={(follow) => setFocus({ follow })}
+            options={[
+              { value: 'click', label: 'The one I click', hint: 'The active window' },
+              { value: 'hover', label: 'The one I point at', hint: 'The window under the mouse' },
+            ]}
+          />
           <ul className="facts">
-            <li>
-              <Icon name="check" size={16} /> Follows the window you click or switch to.
-            </li>
-            <li>
-              <Icon name="check" size={16} /> Steps aside when you’re on the desktop.
-            </li>
-            <li>
-              <Icon name="check" size={16} /> Never takes your clicks or keyboard.
-            </li>
+            {(follow === 'hover' ? HOVER_FACTS : CLICK_FACTS).map((fact) => (
+              <li key={fact}>
+                <Icon name="check" size={16} /> {fact}
+              </li>
+            ))}
           </ul>
         </section>
       </div>

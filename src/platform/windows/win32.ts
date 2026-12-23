@@ -23,6 +23,23 @@ export const GetWindowThreadProcessId = user32.func(
   'uint32_t __stdcall GetWindowThreadProcessId(intptr_t hWnd, _Out_ uint32_t *pid)',
 ) as (hWnd: number, pid: number[]) => number;
 
+export const POINT = koffi.struct('POINT', { x: 'int32_t', y: 'int32_t' });
+
+export const GetCursorPos = user32.func('int __stdcall GetCursorPos(_Out_ POINT *lpPoint)') as (point: {
+  x?: number;
+  y?: number;
+}) => number;
+
+export const WindowFromPoint = user32.func('intptr_t __stdcall WindowFromPoint(POINT point)') as (point: {
+  x: number;
+  y: number;
+}) => number;
+
+export const GetAncestor = user32.func('intptr_t __stdcall GetAncestor(intptr_t hWnd, uint32_t gaFlags)') as (
+  hWnd: number,
+  flags: number,
+) => number;
+
 // Undocumented, but the only blur Windows 11 21H2 offers to an arbitrary window (ADR-003).
 export const ACCENT_POLICY = koffi.struct('ACCENT_POLICY', {
   AccentState: 'int',
@@ -44,6 +61,9 @@ export const SetWindowCompositionAttribute = user32.func(
 export const SWP_NOSIZE = 0x1;
 export const SWP_NOMOVE = 0x2;
 export const SWP_NOACTIVATE = 0x10;
+export const HWND_TOPMOST = -1;
+export const HWND_NOTOPMOST = -2;
+export const GA_ROOTOWNER = 3;
 export const GWL_EXSTYLE = -20;
 export const WS_EX_TOPMOST = 0x8;
 export const WCA_ACCENT_POLICY = 19;

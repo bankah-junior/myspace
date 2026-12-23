@@ -10,6 +10,9 @@ Each feature: what the user gets, how it behaves, and what it needs from the ope
 
 - One click-through, never-activated overlay per display, kept directly below the foreground window in the z-order.
 - Follows the front window as it changes; re-places 40 ms after each change, plus a 1 s safety re-place.
+- **Which window stays sharp** (saved; default _the one I click_):
+  - _Click_: the active window, the one you clicked or switched to.
+  - _Hover_: the window under the mouse, once the pointer has rested on it for 300 ms (`src/core/hoverDwell.ts`). It is brought to the front without being activated, so the keyboard stays with the window you last clicked. A menu or child control counts as its app's window. Over the desktop, the taskbar or a topmost window, the last window stays sharp. Windows ignores a plain "bring to front" from a background app, so the window is made topmost and then not topmost.
 - Hides when the desktop is in front; keeps the previous target when the taskbar, Start or another shell surface is in front.
 - Modes: **blur** (when available) and **dim** (always available). Falls back to dim automatically.
 - **Screen exemption (opt-in):** every screen is blurred by default; the user can choose screens to keep sharp. An exempt screen gets no overlay at all. A screen is remembered by its id plus its name and physical resolution, so it is still recognised after the id changes (another port, a dock). The list in the UI shows only when more than one screen is connected. Logic: `src/core/displays.ts`.

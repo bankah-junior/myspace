@@ -5,6 +5,7 @@ import {
   type AppInfo,
   type CardPlacement,
   type FocusChange,
+  type FollowMode,
   type FocusState,
   type OnlookerChange,
   type OverlayMode,
@@ -18,6 +19,7 @@ import type { FocusOverlay } from './overlay';
 import type { SettingsStore } from './settingsStore';
 
 const MODES: readonly OverlayMode[] = ['blur', 'dim'];
+const FOLLOWS: readonly FollowMode[] = ['click', 'hover'];
 const RESTORES: readonly RestoreMode[] = ['auto', 'manual'];
 const PLACEMENTS: readonly CardPlacement[] = ['all', 'main'];
 const THEMES: readonly Theme[] = ['system', 'light', 'dark'];
@@ -45,6 +47,10 @@ function parseFocusChange(value: unknown): FocusChange {
   if (v.mode !== undefined) {
     if (!MODES.includes(v.mode as OverlayMode)) throw new Error('unknown mode');
     change.mode = v.mode as OverlayMode;
+  }
+  if (v.follow !== undefined) {
+    if (!FOLLOWS.includes(v.follow as FollowMode)) throw new Error('unknown follow mode');
+    change.follow = v.follow as FollowMode;
   }
   if (v.display !== undefined) {
     const d = v.display as Record<string, unknown> | null;
@@ -79,14 +85,17 @@ export function registerFocusIpc(platform: Platform, overlay: FocusOverlay, stor
   const saved = store.settings.focus;
   let enabled = saved.enabled;
   let mode: OverlayMode = saved.mode === 'blur' && !platform.supportsBlur ? 'dim' : saved.mode;
+  let follow = saved.follow;
   let exempt = [...saved.exemptDisplays];
 
   overlay.setExempt(exempt);
+  overlay.setFollow(follow);
   if (enabled) mode = overlay.start(mode);
 
   const state = (): FocusState => ({
     enabled,
     mode,
+    follow,
     blurAvailable: platform.supportsBlur,
     platform: platform.name,
     displays: describeDisplays(exempt),
@@ -111,6 +120,11 @@ export function registerFocusIpc(platform: Platform, overlay: FocusOverlay, stor
       overlay.setExempt(exempt);
     }
 
+    if (change.follow) {
+      follow = change.follow;
+      overlay.setFollow(follow);
+    }
+
     const restart = change.mode !== undefined && change.mode !== mode;
     if (change.mode) mode = change.mode;
     if (change.enabled !== undefined && change.enabled !== enabled) {
@@ -122,7 +136,7 @@ export function registerFocusIpc(platform: Platform, overlay: FocusOverlay, stor
     }
 
     store.update((s) => {
-      s.focus = { enabled, mode, exemptDisplays: exempt };
+      s.focus = { enabled, mode, follow, exemptDisplays: exempt };
     });
     notify();
     return state();
