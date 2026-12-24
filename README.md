@@ -13,12 +13,9 @@ MySpace blurs everything except the window you're using, blocks the apps and web
 [![MIT licence](https://img.shields.io/badge/licence-MIT-5b5bf6)](LICENSE)
 ![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-14b8a6)
 
-[Website](https://test-myspace.netlify.app) · [Download](#download) · [Features](#features) · [Docs](docs/README.md) · [Contributing](CONTRIBUTING.md)
+[Website](https://myspace-focus.netlify.app) · [Download](#download) · [Features](#features) · [Docs](docs/README.md) · [Contributing](CONTRIBUTING.md)
 
-<picture>
-  <source media="(prefers-color-scheme: light)" srcset="docs/images/overview-light.png">
-  <img src="docs/images/overview-dark.png" width="860" alt="The MySpace window: an Overview page with focus blur, app and website blocking, eye breaks and today's time at a glance">
-</picture>
+<img src="docs/images/demo-focus-blur.gif" width="860" alt="Focus blur in action: clicking a second window brings it into focus while everything else fades behind a blur">
 
 </div>
 
@@ -29,6 +26,15 @@ Notifications, a second screen, one more tab. Most focus tools only block things
 - **Private by design.** No account, no cloud, no telemetry. The camera check runs on your computer and frames are never saved or sent. The only thing that ever goes online is an update check, and only if you turn it on.
 - **Gentle, not punishing.** Blocked apps are minimised, never closed. Stopping early takes a deliberate 10-second hold.
 - **Free and open source**, under the MIT licence.
+
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/overview-light.png">
+  <img src="docs/images/overview-dark.png" width="860" alt="The MySpace window: an Overview page with focus blur, app and website blocking, eye breaks and today's time at a glance">
+</picture>
+
+</div>
 
 ## Features
 

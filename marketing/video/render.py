@@ -24,7 +24,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.join(HERE, 'assets')
 BUILD = os.path.join(HERE, 'build')
 OUT = os.path.join(HERE, 'out')
-SITE = 'test_myspace.netlify.app'
+SITE = 'myspace-focus.netlify.app'
 
 
 def L(landscape, portrait):

@@ -269,7 +269,10 @@ print('wrote', wav, f'{TOTAL:.1f}s')
 for fmt in ('landscape', 'portrait'):
     video = os.path.join(render.OUT, f'myspace-{fmt}.mp4')
     silent = os.path.join(render.OUT, f'myspace-{fmt}-silent.mp4')
-    if not os.path.exists(silent):
+    # A fresh render (no audio track) replaces the kept silent cut; a video that already has sound doesn't.
+    has_audio = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index',
+                                '-of', 'csv=p=0', video], capture_output=True, text=True).stdout.strip()
+    if not os.path.exists(silent) or not has_audio:
         os.replace(video, silent)
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', silent, '-i', wav, '-filter:a',
                     'loudnorm=I=-16:TP=-1.5:LRA=11', '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac',

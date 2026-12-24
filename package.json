@@ -6,7 +6,7 @@
   "description": "Focus blur, app and website blocking, time tracking and 20-20-20 eye breaks for the desktop",
   "license": "MIT",
   "author": "MySpace contributors (https://github.com/bankah-junior/myspace/graphs/contributors)",
-  "homepage": "https://test-myspace.netlify.app",
+  "homepage": "https://myspace-focus.netlify.app",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/bankah-junior/myspace.git"

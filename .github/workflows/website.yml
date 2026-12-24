@@ -38,7 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: website
-      url: https://test-myspace.netlify.app
+      url: https://myspace-focus.netlify.app
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
