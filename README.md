@@ -95,6 +95,15 @@ Turn on **Settings → Updates** (MySpace asks once) to hear about new versions:
 
 The builds aren't code-signed yet. On Windows, SmartScreen may say "Windows protected your PC": choose **More info**, then **Run anyway**. On macOS, right-click the app and choose **Open** the first time.
 
+### Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org). MySpace has applied to their programme for open-source projects; until it's in place, releases are unsigned.
+
+- Committers, reviewers and approvers: [bankah-junior](https://github.com/bankah-junior). Every release is built by GitHub Actions from a tagged commit and approved by hand before signing.
+- Privacy: this program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. The only such request is the opt-in update check to GitHub; see the [privacy page](https://myspace-focus.netlify.app/privacy.html).
+
+The full policy is at [myspace-focus.netlify.app/code-signing.html](https://myspace-focus.netlify.app/code-signing.html).
+
 ## Privacy
 
 MySpace makes no network requests, except the update check if you turn it on. In detail:

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Code signing policy · MySpace</title>
+    <meta
+      name="description"
+      content="How MySpace's Windows releases are built and signed: free code signing provided by SignPath.io, certificate by SignPath Foundation."
+    />
+    <link rel="canonical" href="https://myspace-focus.netlify.app/code-signing.html" />
+    <meta name="theme-color" content="#0d0f14" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="assets/logo.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="nav">
+      <a class="brand" href="index.html" aria-label="MySpace home">
+        <img src="assets/logo.svg" width="28" height="28" alt="" />
+        <span>MySpace</span>
+      </a>
+      <div class="nav-actions"><a class="button small" href="index.html#download">Download</a></div>
+    </header>
+    <main class="page">
+      <h1>Code signing policy</h1>
+      <p class="lead">
+        Free code signing provided by <a href="https://about.signpath.io">SignPath.io</a>, certificate by
+        <a href="https://signpath.org">SignPath Foundation</a>.
+      </p>
+      <p>
+        MySpace has applied to the SignPath Foundation programme for open-source projects. Until signing is in place,
+        releases are unsigned, and Windows SmartScreen may warn when you first run the installer.
+      </p>
+
+      <h2>What is signed</h2>
+      <ul>
+        <li>
+          Only MySpace's own Windows installers and executables, built from the source code in
+          <a href="https://github.com/bankah-junior/myspace">github.com/bankah-junior/myspace</a>.
+        </li>
+        <li>
+          Every release is built from a tagged commit by GitHub Actions (<a
+            href="https://github.com/bankah-junior/myspace/blob/main/.github/workflows/release.yml"
+            >release workflow</a
+          >), never on a personal computer, and each release is approved by hand before it is signed.
+        </li>
+        <li>Nothing from other projects is signed under MySpace's name.</li>
+      </ul>
+
+      <h2>Team roles</h2>
+      <ul>
+        <li>
+          Committers and reviewers:
+          <a href="https://github.com/bankah-junior">bankah-junior</a>. Changes from anyone else come as pull requests
+          and are reviewed before they are merged.
+        </li>
+        <li>
+          Approvers (who approve each signing request): <a href="https://github.com/bankah-junior">bankah-junior</a>.
+        </li>
+      </ul>
+      <p>
+        All team members use multi-factor authentication for GitHub and SignPath. The current team is the
+        <a href="https://github.com/bankah-junior/myspace/graphs/contributors">repository's maintainers</a>.
+      </p>
+
+      <h2>Privacy</h2>
+      <p>
+        This program will not transfer any information to other networked systems unless specifically requested by the
+        user or the person installing or operating it.
+      </p>
+      <p>
+        The only network request MySpace makes is an update check, which is off until you turn it on. It asks GitHub for
+        the latest release; see
+        <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement"
+          >GitHub's privacy statement</a
+        >. Everything else is described on the <a href="privacy.html">privacy page</a>.
+      </p>
+
+      <h2>Uninstalling</h2>
+      <p>
+        Remove MySpace from Windows Settings → Apps → Installed apps. Your settings and history are kept in
+        <code>%APPDATA%\MySpace</code>; delete that folder to remove them too.
+      </p>
+
+      <h2>Reporting a problem</h2>
+      <p>
+        If you think a signed MySpace file is not what it should be, report it privately through
+        <a href="https://github.com/bankah-junior/myspace/security/advisories/new">GitHub security advisories</a>.
+      </p>
+    </main>
+    <footer class="footer">
+      <div class="footer-brand"><img src="assets/logo.svg" width="24" height="24" alt="" /><span>MySpace</span></div>
+      <nav aria-label="Footer">
+        <ul>
+          <li><a href="index.html">Home</a></li>
+          <li><a href="privacy.html">Privacy</a></li>
+          <li><a href="https://github.com/bankah-junior/myspace">GitHub</a></li>
+        </ul>
+      </nav>
+    </footer>
+  </body>
+</html>
